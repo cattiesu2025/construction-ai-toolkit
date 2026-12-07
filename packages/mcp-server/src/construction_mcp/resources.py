@@ -7,12 +7,10 @@ from core_tools import data_layer, compliance as compliance_tools, schedule as s
 
 
 def get_project_summary(project_id: str) -> str:
-    projects = data_layer.projects()
-    row = projects[projects["project_id"] == project_id]
-    if row.empty:
+    p = data_layer.get_project(project_id)
+    if p is None:
         return f"Project {project_id} not found."
 
-    p = row.iloc[0]
     schedule = schedule_tools.get_schedule_data(project_id)
     comp = compliance_tools.check_compliance(project_id)
 

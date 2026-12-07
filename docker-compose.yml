@@ -1,0 +1,39 @@
+# Local stack: PostgreSQL + authenticated MCP server (+ optional Slack bot).
+#   docker compose up -d                 # db + mcp-server on http://localhost:8000/mcp
+#   docker compose --profile slack up -d # also the Slack bot (needs SLACK_* in .env)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: construction
+      POSTGRES_PASSWORD: construction
+      POSTGRES_DB: construction
+    ports: ["${DB_PORT:-5433}:5432"]   # host 5433 avoids clashing with a local Postgres
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U construction -d construction"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  mcp-server:
+    build: { context: ., dockerfile: packages/mcp-server/Dockerfile }
+    environment:
+      PORT: "8000"
+      MCP_PUBLIC_URL: http://localhost:8000
+      DATABASE_URL: postgresql+psycopg://construction:construction@db:5432/construction
+      AUDIT_LOG_FILE: "-"
+    ports: ["8000:8000"]
+    depends_on: { db: { condition: service_healthy } }
+
+  slack-bot:
+    profiles: [slack]
+    build: { context: ., dockerfile: packages/slack-bot/Dockerfile }
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://construction:construction@db:5432/construction
+      AUDIT_LOG_FILE: "-"
+    depends_on: { db: { condition: service_healthy } }
+
+volumes:
+  pgdata:

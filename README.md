@@ -19,12 +19,13 @@ All three surfaces share a single `core-tools` business-logic package — writte
 ```
 construction-ai-toolkit/
 ├── packages/
-│   ├── core-tools/          # Shared business logic + authz / audit layer
+│   ├── core-tools/          # Shared business logic, SQL data layer + migrations, authz / audit
 │   ├── delay-agent/         # Project A — proactive daily scheduled agent
 │   ├── mcp-server/          # Project B — MCP server for Claude Desktop / Cursor
 │   └── slack-bot/           # Project C — interactive Slack bot with role-based access
 ├── config/users.json        # Users, roles, project/crew scope, hashed API keys
-├── data/                    # Mock data: 10 projects, 55 tasks, 17 defects, 35 compliance records
+├── data/                    # Sample dataset (CSV/JSON) seeded into the database
+├── docker-compose.yml       # PostgreSQL + MCP server (+ Slack bot) local stack
 ├── evals/                   # 20-case eval suite with LLM-as-judge
 └── tests/                   # unit + HTTP integration tests
 ```
@@ -37,10 +38,10 @@ APScheduler (daily 7:00 AM)
   Claude Agent (claude-sonnet-4-6)
         ↓ Tool Use loop (max 10 iterations)
   ┌─────────────────────────────────────┐
-  │ get_schedule_data   → Pandas CSV    │
+  │ get_schedule_data   → SQL (tasks)   │
   │ analyze_progress_gap → statistics   │
   │ check_weather_impact → Open-Meteo   │
-  │ get_history_delays  → mock DB       │
+  │ get_history_delays  → SQL (history) │
   │ send_slack_alert    → Slack webhook │
   └─────────────────────────────────────┘
 ```
@@ -145,6 +146,9 @@ uv sync --all-packages
 cp .env.example .env
 # Edit .env — fill in ANTHROPIC_API_KEY, SLACK_WEBHOOK_URL,
 #             SLACK_BOT_TOKEN, SLACK_APP_TOKEN
+
+# Create the database (SQLite at data/construction.db unless DATABASE_URL is set)
+uv run construction-db init
 ```
 
 ### Run Project A — Delay Agent (one-shot)
@@ -202,14 +206,47 @@ uv run python -m pytest tests/ -v
 
 ---
 
+## Database
+
+All tools read from a relational database through `core_tools.data_layer` — parameterised SQLAlchemy Core queries that filter and aggregate in the database (e.g. defect counts by severity are a `GROUP BY`, not a Python loop).
+
+| | |
+|---|---|
+| Backends | **PostgreSQL** (docker compose / production) · **SQLite** (zero-setup default, tests) — chosen by `DATABASE_URL` |
+| Schema | `core_tools/schema.py`: 6 tables with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
+| Migrations | Alembic (`core_tools/migrations/`); a test fails if `schema.py` and the migrations drift apart |
+| Dependencies | task graph stored as an edge table (`task_dependencies`), not a JSON file |
+| Seed data | `data/*.csv` + `task_dependencies.json`, loaded by `construction-db seed` |
+
+```bash
+uv run construction-db init      # migrate to head; seed if empty (safe to run repeatedly)
+uv run construction-db upgrade   # apply new migrations only
+uv run construction-db reset     # drop, migrate, reseed
+uv run construction-db current   # show applied revision
+
+# Point everything at Postgres instead of SQLite
+export DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction
+```
+
+Containers run `construction-db init` on start; on PostgreSQL it holds an advisory lock, so several services starting together don't race each other's migrations.
+
+Run the test suite against Postgres with `TEST_DATABASE_URL=… uv run python -m pytest` (default: a temporary SQLite file).
+
+---
+
 ## Run in Docker
 
-Both surfaces ship a Dockerfile; build from the repo root (the image needs `core-tools`, `data/` and `config/`).
+```bash
+docker compose up -d --build                  # PostgreSQL + MCP server at http://localhost:8000/mcp
+docker compose --profile slack up -d --build  # + Slack bot (needs SLACK_* / ANTHROPIC_API_KEY in .env)
+```
+
+Each surface also has its own Dockerfile (build from the repo root; the image needs `core-tools`, `data/` and `config/`).
 
 | Service | Type | Dockerfile | Env |
 |---------|------|-----------|-----|
-| `slack-bot` | Worker (no public port) | `packages/slack-bot/Dockerfile` | `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` |
-| `mcp-server` | HTTP service | `packages/mcp-server/Dockerfile` | `PORT`, `MCP_PUBLIC_URL`, optional `AUDIT_LOG_FILE=-` |
+| `slack-bot` | Worker (no public port) | `packages/slack-bot/Dockerfile` | `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `DATABASE_URL` |
+| `mcp-server` | HTTP service | `packages/mcp-server/Dockerfile` | `PORT`, `MCP_PUBLIC_URL`, `DATABASE_URL`, optional `AUDIT_LOG_FILE=-` |
 
 ```bash
 docker build -f packages/mcp-server/Dockerfile -t construction-mcp .
@@ -303,7 +340,13 @@ packages/core-tools/src/core_tools/
 ├── authz.py           # Principal, user directory, RBAC + project/crew scope, guarded_call
 ├── audit.py           # JSON-lines audit trail
 ├── registry.py        # Tool name → function (single source for all surfaces)
-├── data_layer.py      # CSV loader
+├── db.py              # Engine from DATABASE_URL (Postgres / SQLite)
+├── schema.py          # Tables, FKs, CHECK constraints, indexes
+├── migrations/        # Alembic env + versions/
+├── data_layer.py      # Parameterised SQL queries → plain dicts
+├── seed.py            # Load sample CSV/JSON dataset
+├── dbcli.py           # construction-db CLI (init / upgrade / seed / reset)
+├── dependencies.py    # get_task_dependencies (cascade risk)
 ├── schedule.py        # get_schedule_data, analyze_progress_gap
 ├── weather.py         # check_weather_impact (Open-Meteo)
 ├── history.py         # get_history_delays

@@ -4,14 +4,13 @@ from core_tools import data_layer
 
 def check_compliance(project_id: str) -> dict[str, Any]:
     """Check compliance status for a project against all registered regulations."""
-    df = data_layer.compliance()
-    project_compliance = df[df["project_id"] == project_id]
+    project_compliance = data_layer.compliance_for_project(project_id)
 
-    if project_compliance.empty:
+    if not project_compliance:
         return {"error": f"No compliance records for project {project_id}"}
 
     by_status: dict[str, list] = {"compliant": [], "non_compliant": [], "in_review": []}
-    for _, row in project_compliance.iterrows():
+    for row in project_compliance:
         status = row["status"]
         entry = {
             "regulation_code": row["regulation_code"],
@@ -19,7 +18,7 @@ def check_compliance(project_id: str) -> dict[str, Any]:
             "category": row["category"],
             "due_date": row["due_date"],
             "responsible_party": row["responsible_party"],
-            "notes": row.get("notes", "") if str(row.get("notes", "")) != "nan" else "",
+            "notes": row["notes"] or "",
         }
         if status in by_status:
             by_status[status].append(entry)
@@ -44,18 +43,8 @@ def check_compliance(project_id: str) -> dict[str, Any]:
 
 def lookup_regulation(keyword: str) -> list[dict[str, Any]]:
     """Search compliance records for regulations matching a keyword."""
-    df = data_layer.compliance()
-    keyword_lower = keyword.lower()
-
-    mask = (
-        df["regulation_code"].str.lower().str.contains(keyword_lower, na=False)
-        | df["regulation_name"].str.lower().str.contains(keyword_lower, na=False)
-        | df["category"].str.lower().str.contains(keyword_lower, na=False)
-    )
-    matches = df[mask]
-
     results = []
-    for _, row in matches.iterrows():
+    for row in data_layer.search_regulations(keyword):
         results.append({
             "regulation_code": row["regulation_code"],
             "regulation_name": row["regulation_name"],

@@ -9,13 +9,9 @@ def get_history_delays(task_type: str, city: str = "Sydney") -> dict[str, Any]:
         task_type: Construction task type e.g. 'excavation', 'concrete', 'piling'
         city: Australian city name
     """
-    df = data_layer.historical_delays()
+    row = data_layer.historical_delay(task_type, city) or data_layer.historical_delay(task_type, None)
 
-    matches = df[(df["task_type"] == task_type) & (df["city"] == city)]
-    if matches.empty:
-        matches = df[df["task_type"] == task_type]
-
-    if matches.empty:
+    if row is None:
         return {
             "task_type": task_type,
             "city": city,
@@ -23,7 +19,6 @@ def get_history_delays(task_type: str, city: str = "Sydney") -> dict[str, Any]:
             "message": f"No historical data for task type '{task_type}'",
         }
 
-    row = matches.iloc[0]
     return {
         "task_type": task_type,
         "city": city,

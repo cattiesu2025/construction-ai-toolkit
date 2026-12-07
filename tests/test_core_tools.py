@@ -4,19 +4,36 @@ from core_tools import schedule, history, compliance, defects, data_layer
 
 
 class TestDataLayer:
-    def test_projects_loads(self):
-        df = data_layer.projects()
-        assert len(df) == 10
-        assert "project_id" in df.columns
+    def test_list_project_ids(self):
+        ids = data_layer.list_project_ids()
+        assert len(ids) == 10 and ids[0] == "PRJ-001"
 
-    def test_tasks_loads(self):
-        df = data_layer.tasks()
-        assert len(df) > 0
-        assert "task_id" in df.columns
+    def test_get_project_returns_plain_values(self):
+        p = data_layer.get_project("PRJ-001")
+        assert p["project_name"] == "Harbour View Apartments"
+        assert p["start_date"] == "2024-01-15"          # date -> ISO string
+        assert isinstance(p["budget_aud"], float)        # Decimal -> float
 
-    def test_missing_file_raises(self):
-        with pytest.raises(FileNotFoundError):
-            data_layer._load("nonexistent.csv")
+    def test_get_unknown_project_is_none(self):
+        assert data_layer.get_project("PRJ-999") is None
+
+    def test_tasks_for_project_filters_in_db(self):
+        rows = data_layer.tasks_for_project("PRJ-001")
+        assert len(rows) == 8 and {r["project_id"] for r in rows} == {"PRJ-001"}
+
+    def test_search_regulations_treats_wildcards_literally(self):
+        assert data_layer.search_regulations("%") == []
+        underscore = data_layer.search_regulations("_")  # matches e.g. "fire_safety", not everything
+        assert underscore and all(
+            "_" in (r["regulation_code"] + r["regulation_name"] + r["category"])
+            for r in underscore
+        )
+
+    def test_missing_sqlite_db_gives_actionable_error(self, monkeypatch, tmp_path):
+        from core_tools import db
+        monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'missing.db'}")
+        with pytest.raises(db.DatabaseNotInitialised, match="construction-db init"):
+            data_layer.list_project_ids()
 
 
 class TestSchedule:

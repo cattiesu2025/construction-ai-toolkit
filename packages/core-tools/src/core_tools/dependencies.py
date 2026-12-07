@@ -1,14 +1,4 @@
-import json
-import math
-from pathlib import Path
-
-from core_tools.data_layer import tasks as load_tasks
-
-_DEP_FILE = Path(__file__).parents[4] / "data" / "task_dependencies.json"
-
-
-def _load_graph() -> dict:
-    return json.loads(_DEP_FILE.read_text())
+from core_tools import data_layer
 
 
 def get_task_dependencies(task_id: str) -> dict:
@@ -19,25 +9,14 @@ def get_task_dependencies(task_id: str) -> dict:
       - LOW    : successors exist but none are on the critical path
       - HIGH   : at least one successor is on the critical path
     """
-    graph = _load_graph()
-    if task_id not in graph:
+    if data_layer.get_task(task_id) is None:
         return {"error": f"Task {task_id} not found in dependency graph"}
 
-    df = load_tasks()
-    task_map = df.set_index("task_id").to_dict("index")
-
-    node = graph[task_id]
-    predecessors = node["predecessors"]
-    successors = node["successors"]
+    predecessors, successors = data_layer.task_edges(task_id)
+    task_map = data_layer.tasks_by_ids([task_id, *predecessors, *successors])
 
     def _is_set(val) -> bool:
-        """Return True if val is a non-empty, non-NaN value."""
-        if val is None:
-            return False
-        try:
-            return not math.isnan(float(val))
-        except (TypeError, ValueError):
-            return bool(val)
+        return bool(val)
 
     def _detail(tid: str) -> dict:
         t = task_map.get(tid, {})
@@ -45,7 +24,7 @@ def get_task_dependencies(task_id: str) -> dict:
             "task_id": tid,
             "task_name": t.get("task_name", "unknown"),
             "is_critical_path": bool(t.get("is_critical_path", False)),
-            "actual_progress_pct": int(t.get("actual_progress_pct", 0)),
+            "actual_progress_pct": int(t.get("actual_progress_pct") or 0),
             "has_started": _is_set(t.get("actual_start")),
         }
 

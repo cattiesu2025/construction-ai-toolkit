@@ -10,3 +10,6 @@ docs/
 construction-ai-toolkit-plan.md
 # Audit trail (core_tools.audit)
 logs/
+
+# Local SQLite database (built by: uv run construction-db init)
+data/*.db

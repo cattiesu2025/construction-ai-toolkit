@@ -203,14 +203,12 @@ def _check_project(principal: Principal, project_id: Any) -> None:
 def _check_task(principal: Principal, task_id: Any) -> None:
     if not isinstance(task_id, str):
         raise AccessDenied("task_id required")
-    tasks = data_layer.tasks()
-    rows = tasks[tasks["task_id"] == task_id]
-    if rows.empty:
+    row = data_layer.get_task(task_id)
+    if row is None:
         if principal.projects == ALL_PROJECTS:
             return  # let the tool report "not found"
         # Same message as a scope failure: don't reveal whether the task exists.
         raise AccessDenied(f"no access to task {task_id!r}")
-    row = rows.iloc[0]
     if not principal.can_see_project(row["project_id"]):
         raise AccessDenied(f"no access to task {task_id!r}")
     if principal.role == "worker" and row["assigned_crew"] != principal.crew:

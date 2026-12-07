@@ -9,7 +9,29 @@ for pkg in ["core-tools", "delay-agent", "mcp-server", "slack-bot"]:
         sys.path.insert(0, src)
 
 import json
+import os
 import pytest
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _test_database(tmp_path_factory):
+    """Fresh migrated + seeded database for the whole run.
+
+    Defaults to a temp SQLite file; set TEST_DATABASE_URL to run the suite
+    against PostgreSQL (e.g. the docker compose db).
+    """
+    url = os.getenv("TEST_DATABASE_URL") or f"sqlite:///{tmp_path_factory.mktemp('db') / 'test.db'}"
+    previous = os.environ.get("DATABASE_URL")
+    os.environ["DATABASE_URL"] = url
+    from core_tools import db, dbcli
+    db.reset_engine_cache()
+    dbcli.reset(url)
+    yield url
+    db.reset_engine_cache()
+    if previous is None:
+        os.environ.pop("DATABASE_URL", None)
+    else:
+        os.environ["DATABASE_URL"] = previous
 
 
 @pytest.fixture(autouse=True)

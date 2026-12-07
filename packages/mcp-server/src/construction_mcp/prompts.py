@@ -4,9 +4,8 @@ from core_tools import data_layer
 
 
 def daily_report(project_id: str) -> str:
-    projects = data_layer.projects()
-    row = projects[projects["project_id"] == project_id]
-    name = row.iloc[0]["project_name"] if not row.empty else project_id
+    project = data_layer.get_project(project_id)
+    name = project["project_name"] if project else project_id
 
     return (
         f"Generate a professional construction site daily report for **{name}** ({project_id}).\n\n"
@@ -22,10 +21,9 @@ def daily_report(project_id: str) -> str:
 
 
 def risk_assessment(project_id: str) -> str:
-    projects = data_layer.projects()
-    row = projects[projects["project_id"] == project_id]
-    name = row.iloc[0]["project_name"] if not row.empty else project_id
-    city = row.iloc[0]["city"] if not row.empty else "Sydney"
+    project = data_layer.get_project(project_id)
+    name = project["project_name"] if project else project_id
+    city = project["city"] if project else "Sydney"
 
     return (
         f"Run a comprehensive risk assessment for **{name}** ({project_id}) in {city}.\n\n"

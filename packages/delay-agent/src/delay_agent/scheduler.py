@@ -12,8 +12,7 @@ log = logging.getLogger(__name__)
 
 
 def run_all_projects() -> None:
-    projects = data_layer.projects()
-    project_ids = projects["project_id"].tolist()
+    project_ids = data_layer.list_project_ids()
     log.info(f"Starting delay scan for {len(project_ids)} projects")
 
     for project_id in project_ids:
