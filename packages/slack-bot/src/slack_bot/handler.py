@@ -1,6 +1,7 @@
 import logging
 import anthropic
 import slack_bot.config as config  # must be first: triggers sys.path setup
+from core_tools.authz import ALL_PROJECTS, AccessDenied
 from slack_bot import roles
 from slack_bot.dispatcher import dispatch
 from slack_bot.tool_defs import filter_tools
@@ -22,17 +23,18 @@ _SYSTEM_BASE = (
 
 def handle_mention(user_id: str, text: str) -> str:
     """Process a Slack @mention and return the reply text."""
-    role = roles.get_role(user_id)
-    if role is None:
+    principal = roles.get_principal(user_id)
+    if principal is None:
         return "You don't have access to this bot. Contact your admin."
 
-    crew = roles.get_crew(user_id)
-    allowed_names = roles.get_allowed_tool_names(role)
-    tools = filter_tools(allowed_names)
+    # Only advertise tools the role may call; authz re-checks every call anyway.
+    tools = filter_tools(principal.allowed_tools())
 
     system_prompt = _SYSTEM_BASE
-    if crew:
-        system_prompt += f" This user belongs to {crew}. Only show data relevant to {crew}."
+    if principal.projects != ALL_PROJECTS:
+        system_prompt += f" This user can access projects: {', '.join(sorted(principal.projects))}."
+    if principal.crew:
+        system_prompt += f" This user belongs to {principal.crew}; schedule data is limited to that crew."
 
     messages: list[dict] = [{"role": "user", "content": text}]
 
@@ -59,11 +61,18 @@ def handle_mention(user_id: str, text: str) -> str:
                     if block.type != "tool_use":
                         continue
                     try:
-                        result = dispatch(block.name, block.input, crew=crew)
+                        result = dispatch(block.name, block.input, principal)
                         tool_results.append({
                             "type": "tool_result",
                             "tool_use_id": block.id,
                             "content": str(result),
+                        })
+                    except AccessDenied as exc:
+                        tool_results.append({
+                            "type": "tool_result",
+                            "tool_use_id": block.id,
+                            "content": f"Access denied: {exc}. Tell the user they lack permission.",
+                            "is_error": True,
                         })
                     except Exception as exc:
                         tool_results.append({

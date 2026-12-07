@@ -1,0 +1,33 @@
+{
+  "users": [
+    {
+      "id": "admin",
+      "name": "Admin User",
+      "role": "admin",
+      "projects": "*",
+      "slack_id": "UADMIN001"
+    },
+    {
+      "id": "slack-owner",
+      "name": "Workspace Owner",
+      "role": "admin",
+      "projects": "*",
+      "slack_id": "U0B2TAKSVKQ"
+    },
+    {
+      "id": "sarah.chen",
+      "name": "Sarah Chen",
+      "role": "pm",
+      "projects": ["PRJ-001"],
+      "slack_id": "UPM000001"
+    },
+    {
+      "id": "bob.worker",
+      "name": "Bob Worker",
+      "role": "worker",
+      "crew": "Alpha Crew",
+      "projects": ["PRJ-001", "PRJ-002"],
+      "slack_id": "UWORKER01"
+    }
+  ]
+}

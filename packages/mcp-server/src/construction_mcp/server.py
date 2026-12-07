@@ -1,107 +1,211 @@
+"""Construction MCP server with authentication and per-user authorization.
+
+Identity:
+  * stdio (local)          — the process runs as the user named by MCP_USER_ID.
+  * streamable-http        — every request must carry `Authorization: Bearer <api key>`;
+                             keys are issued with `construction-mcp-keygen <user_id>`
+                             and stored only as SHA-256 hashes in config/users.json.
+Authorization is delegated to core_tools.authz, the same policy the Slack bot uses.
+Unidentified callers are denied (fail closed).
+"""
 import os
 import construction_mcp._pathsetup  # noqa: F401 — must be first import
+from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
+from mcp.server.auth.provider import AccessToken, TokenVerifier
+from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
-from construction_mcp import tools, resources, prompts
+from mcp.types import Tool as MCPTool
 
-mcp = FastMCP("construction-tools", host="0.0.0.0")
+from core_tools import audit
+from core_tools.authz import (
+    Principal, UserDirectory, guard_project_access, guarded_call,
+)
+from construction_mcp import prompts, resources
 
-
-# ============ TOOLS ============
-
-@mcp.tool()
-def find_defects_by_type(project_id: str, defect_type: str) -> list[dict]:
-    """Find all defects of a specific type in a project.
-
-    Args:
-        project_id: The project identifier e.g. 'PRJ-001'
-        defect_type: Type of defect — 'structural', 'electrical', 'plumbing', 'finish', 'civil'
-    """
-    return tools.find_defects_by_type(project_id, defect_type)
+SCOPE = "construction"
+SURFACE = "mcp"
 
 
-@mcp.tool()
-def check_compliance(project_id: str) -> dict:
-    """Check compliance status for an Australian construction project against NCC and state standards.
+class ApiKeyVerifier(TokenVerifier):
+    """Validates Bearer API keys against the shared user directory."""
 
-    Args:
-        project_id: The project identifier e.g. 'PRJ-001'
-    """
-    return tools.check_compliance(project_id)
+    def __init__(self, directory: UserDirectory):
+        self.directory = directory
 
-
-@mcp.tool()
-def lookup_regulation(keyword: str) -> list[dict]:
-    """Search for Australian National Construction Code (NCC) or state regulations by keyword.
-
-    Args:
-        keyword: Search keyword e.g. 'fire safety', 'structural', 'WHS', 'heritage'
-    """
-    return tools.lookup_regulation(keyword)
+    async def verify_token(self, token: str) -> AccessToken | None:
+        principal = self.directory.by_api_key(token)
+        if principal is None:
+            audit.record(surface=SURFACE, user_id=None, role=None, action="auth",
+                         target="bearer", args={}, decision="deny", reason="invalid api key")
+            return None
+        return AccessToken(token=token, client_id=principal.user_id, scopes=[SCOPE])
 
 
-@mcp.tool()
-def get_schedule_data(project_id: str) -> dict:
-    """Get planned vs actual schedule for all tasks in a project.
+class SecureFastMCP(FastMCP):
+    """FastMCP that knows who is calling and hides tools the caller may not use."""
 
-    Args:
-        project_id: The project identifier e.g. 'PRJ-001'
-    """
-    return tools.get_schedule_data(project_id)
+    def __init__(self, *args, directory: UserDirectory, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.directory = directory
 
+    def current_principal(self) -> Principal | None:
+        try:
+            request = self._mcp_server.request_context.request
+        except LookupError:
+            request = None
+        if request is not None:  # HTTP transport: identity comes only from the token
+            user = request.scope.get("user")
+            if isinstance(user, AuthenticatedUser):
+                return self.directory.by_id(user.access_token.client_id)
+            return None
+        if self.settings.auth is not None:
+            return None  # auth-enabled server: never fall back to a local identity
+        user_id = os.getenv("MCP_USER_ID")  # stdio: local process identity
+        return self.directory.by_id(user_id) if user_id else None
 
-@mcp.tool()
-def analyze_progress_gap(task_id: str) -> dict:
-    """Analyse the deviation between planned and actual progress for a specific task.
-
-    Args:
-        task_id: Task ID e.g. 'T003'
-    """
-    return tools.analyze_progress_gap(task_id)
-
-
-# ============ RESOURCES ============
-
-@mcp.resource("project://{project_id}")
-def project_resource(project_id: str) -> str:
-    """Full project context — load when discussing a specific project.
-
-    Provides: project details, schedule summary, compliance overview.
-    """
-    return resources.get_project_summary(project_id)
+    async def list_tools(self) -> list[MCPTool]:
+        principal = self.current_principal()
+        allowed = set(principal.allowed_tools()) if principal else set()
+        return [t for t in await super().list_tools() if t.name in allowed]
 
 
-@mcp.resource("schedule://{project_id}")
-def schedule_resource(project_id: str) -> str:
-    """Project schedule as a markdown table with overdue indicators."""
-    return resources.get_schedule_markdown(project_id)
+def build_server(
+    *,
+    require_auth: bool,
+    directory: UserDirectory | None = None,
+    public_url: str | None = None,
+) -> SecureFastMCP:
+    directory = directory or UserDirectory()
+    auth_kwargs = {}
+    if require_auth:
+        url = public_url or os.getenv("MCP_PUBLIC_URL") or f"http://localhost:{os.getenv('PORT', '8000')}"
+        auth_kwargs = {
+            "token_verifier": ApiKeyVerifier(directory),
+            "auth": AuthSettings(issuer_url=url, resource_server_url=url, required_scopes=[SCOPE]),
+        }
+    server = SecureFastMCP("construction-tools", host="0.0.0.0", directory=directory, **auth_kwargs)
+
+    def call(tool: str, **args):
+        return guarded_call(server.current_principal(), tool, args, surface=SURFACE)
+
+    def guard(project_id: str, target: str, action: str, *required: str) -> None:
+        guard_project_access(server.current_principal(), project_id, required_tools=required,
+                             surface=SURFACE, action=action, target=target)
+
+    # ============ TOOLS ============
+
+    @server.tool()
+    def find_defects_by_type(project_id: str, defect_type: str) -> list[dict]:
+        """Find all defects of a specific type in a project.
+
+        Args:
+            project_id: The project identifier e.g. 'PRJ-001'
+            defect_type: Type of defect — 'structural', 'electrical', 'plumbing', 'finish', 'civil'
+        """
+        return call("find_defects_by_type", project_id=project_id, defect_type=defect_type)
+
+    @server.tool()
+    def check_compliance(project_id: str) -> dict:
+        """Check compliance status for an Australian construction project against NCC and state standards.
+
+        Args:
+            project_id: The project identifier e.g. 'PRJ-001'
+        """
+        return call("check_compliance", project_id=project_id)
+
+    @server.tool()
+    def lookup_regulation(keyword: str) -> list[dict]:
+        """Search for Australian National Construction Code (NCC) or state regulations by keyword.
+
+        Args:
+            keyword: Search keyword e.g. 'fire safety', 'structural', 'WHS', 'heritage'
+        """
+        return call("lookup_regulation", keyword=keyword)
+
+    @server.tool()
+    def get_schedule_data(project_id: str) -> dict:
+        """Get planned vs actual schedule for all tasks in a project.
+
+        Args:
+            project_id: The project identifier e.g. 'PRJ-001'
+        """
+        return call("get_schedule_data", project_id=project_id)
+
+    @server.tool()
+    def analyze_progress_gap(task_id: str) -> dict:
+        """Analyse the deviation between planned and actual progress for a specific task.
+
+        Args:
+            task_id: Task ID e.g. 'T003'
+        """
+        return call("analyze_progress_gap", task_id=task_id)
+
+    # ============ RESOURCES ============
+
+    @server.resource("project://{project_id}")
+    def project_resource(project_id: str) -> str:
+        """Full project context — load when discussing a specific project.
+
+        Provides: project details, schedule summary, compliance overview.
+        """
+        guard(project_id, f"project://{project_id}", "resource", "get_schedule_data", "check_compliance")
+        return resources.get_project_summary(project_id)
+
+    @server.resource("schedule://{project_id}")
+    def schedule_resource(project_id: str) -> str:
+        """Project schedule as a markdown table with overdue indicators."""
+        return resources.render_schedule_markdown(call("get_schedule_data", project_id=project_id))
+
+    @server.resource("compliance://{project_id}")
+    def compliance_resource(project_id: str) -> str:
+        """Project compliance checklist with pass/fail/review status for all regulations."""
+        guard(project_id, f"compliance://{project_id}", "resource", "check_compliance")
+        return resources.get_compliance_checklist(project_id)
+
+    # ============ PROMPTS ============
+
+    @server.prompt()
+    def daily_report_template(project_id: str) -> str:
+        """Generate today's site daily report for a project."""
+        guard(project_id, "daily_report_template", "prompt", "check_compliance", "find_defects_by_type")
+        return prompts.daily_report(project_id)
+
+    @server.prompt()
+    def risk_assessment_template(project_id: str) -> str:
+        """Run a comprehensive risk assessment for a project."""
+        guard(project_id, "risk_assessment_template", "prompt", "check_compliance", "find_defects_by_type")
+        return prompts.risk_assessment(project_id)
+
+    return server
 
 
-@mcp.resource("compliance://{project_id}")
-def compliance_resource(project_id: str) -> str:
-    """Project compliance checklist with pass/fail/review status for all regulations."""
-    return resources.get_compliance_checklist(project_id)
-
-
-# ============ PROMPTS ============
-
-@mcp.prompt()
-def daily_report_template(project_id: str) -> str:
-    """Generate today's site daily report for a project."""
-    return prompts.daily_report(project_id)
-
-
-@mcp.prompt()
-def risk_assessment_template(project_id: str) -> str:
-    """Run a comprehensive risk assessment for a project."""
-    return prompts.risk_assessment(project_id)
+# HTTP mode (PORT set) always requires authentication; stdio trusts the local user.
+mcp = build_server(require_auth=bool(os.getenv("PORT")))
 
 
 def main() -> None:
+    global mcp
     if port_env := os.getenv("PORT"):
+        if mcp.settings.auth is None:  # PORT appeared after import: rebuild with auth
+            mcp = build_server(require_auth=True)
         mcp.settings.port = int(port_env)
         mcp.run(transport="streamable-http")
     else:
         mcp.run(transport="stdio")
+
+
+def keygen() -> None:
+    """CLI: issue a new API key for a user. The plaintext key is shown once."""
+    import sys
+    if len(sys.argv) != 2:
+        sys.exit("usage: construction-mcp-keygen <user_id>")
+    directory = UserDirectory()
+    try:
+        token = directory.add_api_key(sys.argv[1])
+    except KeyError as exc:
+        sys.exit(str(exc))
+    print(f"API key for {sys.argv[1]} (store it now; only its hash is saved to {directory.path}):")
+    print(token)
 
 
 if __name__ == "__main__":

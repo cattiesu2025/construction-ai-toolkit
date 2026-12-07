@@ -8,7 +8,7 @@ from dotenv import load_dotenv, find_dotenv
 _dotenv_path = find_dotenv(usecwd=True)
 load_dotenv(_dotenv_path)
 
-# For local dev (source layout), also resolve project root for ROLES_FILE path.
+# For local dev (source layout), resolve project root for sys.path setup.
 _root = Path(_dotenv_path).parent if _dotenv_path else Path.cwd()
 
 for _pkg in ["core-tools", "slack-bot"]:
@@ -20,5 +20,3 @@ ANTHROPIC_API_KEY: str | None = os.getenv("ANTHROPIC_API_KEY")
 SLACK_BOT_TOKEN: str | None = os.getenv("SLACK_BOT_TOKEN")
 SLACK_APP_TOKEN: str | None = os.getenv("SLACK_APP_TOKEN")
 BOT_MODEL: str = os.getenv("BOT_MODEL", "claude-opus-4-7")
-
-ROLES_FILE: Path = _root / "packages" / "slack-bot" / "roles.json"

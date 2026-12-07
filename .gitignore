@@ -8,3 +8,5 @@ dist/
 .ruff_cache/
 docs/
 construction-ai-toolkit-plan.md
+# Audit trail (core_tools.audit)
+logs/

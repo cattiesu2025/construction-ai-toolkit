@@ -122,11 +122,13 @@ class TestMCPServerMain:
     def test_main_uses_streamable_http_when_port_set(self, monkeypatch):
         from unittest.mock import patch
         monkeypatch.setenv("PORT", "9001")
-        with patch("construction_mcp.server.mcp.run") as mock_run:
-            from construction_mcp.server import main, mcp
-            main()
+        import construction_mcp.server as srv
+        monkeypatch.setattr(srv, "mcp", srv.mcp)  # main() may rebind it; restore after
+        with patch.object(srv.SecureFastMCP, "run") as mock_run:
+            srv.main()
             mock_run.assert_called_once_with(transport="streamable-http")
-            assert mcp.settings.port == 9001
+            assert srv.mcp.settings.port == 9001
+            assert srv.mcp.settings.auth is not None, "HTTP mode must require auth"
 
     def test_main_uses_stdio_when_port_not_set(self, monkeypatch):
         from unittest.mock import patch

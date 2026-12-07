@@ -9,7 +9,10 @@
         "--package",
         "construction-mcp-server",
         "construction-mcp"
-      ]
+      ],
+      "env": {
+        "MCP_USER_ID": "sarah.chen"
+      }
     }
   }
 }

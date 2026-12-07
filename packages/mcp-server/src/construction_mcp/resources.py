@@ -1,4 +1,7 @@
-"""MCP resource handlers — read-only project context loaders."""
+"""MCP resource renderers — read-only project context.
+
+These do no access control themselves; server.py authorizes before calling them.
+"""
 import construction_mcp._pathsetup  # noqa: F401
 from core_tools import data_layer, compliance as compliance_tools, schedule as schedule_tools
 
@@ -42,9 +45,14 @@ def get_project_summary(project_id: str) -> str:
 
 
 def get_schedule_markdown(project_id: str) -> str:
-    data = schedule_tools.get_schedule_data(project_id)
+    return render_schedule_markdown(schedule_tools.get_schedule_data(project_id))
+
+
+def render_schedule_markdown(data: dict) -> str:
+    """Render get_schedule_data output (possibly crew-scoped) as markdown."""
     if "error" in data:
         return data["error"]
+    project_id = data["project_id"]
 
     lines = [
         f"# Schedule — {project_id}",

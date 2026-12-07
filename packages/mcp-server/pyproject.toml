@@ -20,3 +20,4 @@ packages = ["src/construction_mcp"]
 
 [project.scripts]
 construction-mcp = "construction_mcp.server:main"
+construction-mcp-keygen = "construction_mcp.server:keygen"

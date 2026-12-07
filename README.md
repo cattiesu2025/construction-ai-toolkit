@@ -7,10 +7,10 @@ Built to demonstrate production-grade Agent, MCP Server, and Slack Bot engineeri
 | Project | What it proves | Local | Cloud |
 |---------|---------------|-------|-------|
 | **A: Delay Detection Agent** | Proactive Agent, Tool Use, Eval, observability | `uv run run-delay-agent` | — |
-| **B: Construction MCP Server** | Protocol-layer abstraction, Tool/Resource/Prompt primitives | `uv run construction-mcp` | Railway (HTTP) |
-| **C: Slack Bot** | Interactive Claude API tool use, role-based access control | `uv run run-slack-bot` | Railway (Worker) |
+| **B: Construction MCP Server** | Protocol-layer abstraction, Tool/Resource/Prompt primitives, Bearer auth | `uv run construction-mcp` | Docker (HTTP) |
+| **C: Slack Bot** | Interactive Claude API tool use, role-based access control | `uv run run-slack-bot` | Docker (Worker) |
 
-All three surfaces share a single `core-tools` business-logic package — written once, consumed three times.
+All three surfaces share a single `core-tools` business-logic package — written once, consumed three times. User-facing surfaces (Slack, MCP) also share one **authorization layer** (`core_tools.authz`), so the access policy is defined once and enforced identically everywhere.
 
 ---
 
@@ -19,13 +19,14 @@ All three surfaces share a single `core-tools` business-logic package — writte
 ```
 construction-ai-toolkit/
 ├── packages/
-│   ├── core-tools/          # Shared business logic (schedule, weather, history, compliance, defects)
+│   ├── core-tools/          # Shared business logic + authz / audit layer
 │   ├── delay-agent/         # Project A — proactive daily scheduled agent
 │   ├── mcp-server/          # Project B — MCP server for Claude Desktop / Cursor
 │   └── slack-bot/           # Project C — interactive Slack bot with role-based access
+├── config/users.json        # Users, roles, project/crew scope, hashed API keys
 ├── data/                    # Mock data: 10 projects, 55 tasks, 17 defects, 35 compliance records
 ├── evals/                   # 20-case eval suite with LLM-as-judge
-└── tests/                   # 76 unit tests (100% pass)
+└── tests/                   # unit + HTTP integration tests
 ```
 
 ### Project A — Delay Detection Agent
@@ -48,8 +49,11 @@ APScheduler (daily 7:00 AM)
 
 ```
 Claude Desktop / Cursor / Claude Code
-        ↓ stdio (local)  OR  streamable-http (Railway)
+        ↓ stdio (local, identity = MCP_USER_ID)
+        ↓ OR streamable-http + Authorization: Bearer <api key>
   Construction MCP Server
+  ├── Auth: API key → user (SHA-256 hashed at rest), 401 + RFC 9728 metadata otherwise
+  ├── tools/list filtered per role; every call / resource / prompt authorized
   ├── Tools (5):     find_defects_by_type, check_compliance, lookup_regulation,
   │                  get_schedule_data, analyze_progress_gap
   ├── Resources (3): project://{id}, schedule://{id}, compliance://{id}
@@ -58,7 +62,7 @@ Claude Desktop / Cursor / Claude Code
   core-tools package (shared with Projects A & C)
 ```
 
-Transport is selected automatically: stdio when run locally, `streamable-http` when `PORT` env var is set (Railway injects this).
+Transport is selected automatically: stdio when run locally, `streamable-http` when `PORT` is set. HTTP mode **always** requires a Bearer API key — there is no unauthenticated HTTP mode.
 
 ### Project C — Slack Bot
 
@@ -67,7 +71,7 @@ User @mentions bot in Slack
         ↓ Socket Mode (no public URL needed)
   slack-bolt App
         ↓
-  Role check (roles.json: admin / pm / worker)
+  Slack ID → user (config/users.json: admin / pm / worker)
         ↓
   Claude API (claude-opus-4-7) + role-filtered tool definitions
         ↓ Tool Use loop
@@ -83,13 +87,46 @@ User @mentions bot in Slack
   Natural language reply → Slack channel
 ```
 
-**Role permissions:**
+---
+
+## Access Control (shared by Slack bot and MCP server)
+
+Every user-initiated tool call goes through `core_tools.authz.guarded_call`, which runs three checks and writes an audit event either way:
+
+1. **Authentication** — Slack user ID or MCP API key / `MCP_USER_ID` must map to an enabled user in `config/users.json`. Unknown → denied (fail closed).
+2. **Role permission (RBAC)** — the role must allow the tool.
+3. **Data scope** — `project_id` / `task_id` must be in the user's assigned projects; workers only see tasks of their own crew (schedule results are filtered and totals recomputed so other crews' data doesn't leak).
 
 | Tool | admin | pm | worker |
 |------|-------|----|--------|
-| Schedule & progress | ✅ | ✅ | ✅ (own crew only) |
-| Defects | ✅ | ✅ | — |
-| Compliance | ✅ | ✅ | — |
+| Schedule & progress | ✅ all projects | ✅ assigned projects | ✅ assigned projects, own crew only |
+| Defects | ✅ | ✅ assigned projects | — |
+| Compliance / regulations | ✅ | ✅ assigned projects | — |
+
+The LLM is only *offered* the tools a role allows, but that is a UX nicety, not the control: if the model (or a prompt-injected request) calls anything else, `authz` rejects it and the model receives an `Access denied` tool error.
+
+**Users** (`config/users.json`, path overridable with `USERS_FILE`; reloaded on change):
+
+```json
+{ "id": "bob.worker", "role": "worker", "crew": "Alpha Crew",
+  "projects": ["PRJ-001"], "slack_id": "UWORKER01", "api_key_sha256": ["…"] }
+```
+
+Set `"disabled": true` to revoke a user (and all their API keys) immediately.
+
+**Issue an MCP API key** (printed once; only its SHA-256 hash is stored):
+
+```bash
+uv run construction-mcp-keygen sarah.chen
+```
+
+**Audit log** — one JSON line per decision in `logs/audit.jsonl` (`AUDIT_LOG_FILE`, or `-` for stderr):
+
+```json
+{"ts": "…", "surface": "mcp", "user_id": "bob.worker", "role": "worker", "action": "tool",
+ "target": "check_compliance", "args": {"project_id": "PRJ-001"}, "decision": "deny",
+ "reason": "role 'worker' may not call 'check_compliance'", "duration_ms": null, "result_size": null}
+```
 
 ---
 
@@ -134,8 +171,11 @@ uv run run-eval 3
 ### Run Project B — MCP Server
 
 ```bash
-# Start MCP server (stdio mode — for Claude Desktop)
-uv run construction-mcp
+# Start MCP server (stdio mode) as a user from config/users.json
+MCP_USER_ID=sarah.chen uv run construction-mcp
+
+# Or HTTP mode — every request needs Authorization: Bearer <key>
+PORT=8000 uv run construction-mcp
 
 # Test with MCP Inspector (requires Node.js)
 npx @modelcontextprotocol/inspector uv run construction-mcp
@@ -152,64 +192,35 @@ uv run run-slack-bot
 # @Construction Alert Bot PRJ-003 check compliance status
 ```
 
-**Setup:** Go to [api.slack.com/apps](https://api.slack.com/apps) → your app → add scopes `app_mentions:read` + `chat:write`, enable Socket Mode, subscribe to `app_mention` event. Add your Slack user ID to `packages/slack-bot/roles.json`.
+**Setup:** Go to [api.slack.com/apps](https://api.slack.com/apps) → your app → add scopes `app_mentions:read` + `chat:write`, enable Socket Mode, subscribe to `app_mention` event. Add a user with your Slack user ID (`slack_id`) to `config/users.json`.
 
 ### Run Tests
 
 ```bash
-uv run pytest tests/ -v
-# 76 passed in ~3s
+uv run python -m pytest tests/ -v
 ```
 
 ---
 
-## Deploy to Railway
+## Run in Docker
 
-Projects B and C run on Railway as two services in one project.
+Both surfaces ship a Dockerfile; build from the repo root (the image needs `core-tools`, `data/` and `config/`).
 
-### Services
+| Service | Type | Dockerfile | Env |
+|---------|------|-----------|-----|
+| `slack-bot` | Worker (no public port) | `packages/slack-bot/Dockerfile` | `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN` |
+| `mcp-server` | HTTP service | `packages/mcp-server/Dockerfile` | `PORT`, `MCP_PUBLIC_URL`, optional `AUDIT_LOG_FILE=-` |
 
-| Service | Type | Dockerfile |
-|---------|------|-----------|
-| `slack-bot` | Worker (no public port) | `packages/slack-bot/Dockerfile` |
-| `mcp-server` | Web Service (HTTP) | `packages/mcp-server/Dockerfile` |
-
-### Steps
-
-1. **New Project** → Deploy from GitHub repo
-2. **Service 1 — slack-bot**
-   - Dockerfile Path: `packages/slack-bot/Dockerfile`
-   - Variables: `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`
-   - Networking: disable public port (worker process)
-3. **Service 2 — mcp-server**
-   - Dockerfile Path: `packages/mcp-server/Dockerfile`
-   - Variables: `ANTHROPIC_API_KEY`
-   - Networking: enable public networking, note the generated URL
-4. Both services share the same git repo root as build context — `core-tools` and `data/` are copied into each image.
-
-### Connect Claude.ai Web to Railway MCP Server
-
-The primary production use case — no installation required for end users:
-
-1. Open [claude.ai](https://claude.ai) → avatar → **Settings** → **Integrations**
-2. Add MCP Server:
-   - Name: `construction`
-   - URL: `https://<your-mcp-server>.railway.app/mcp`
-3. In any new chat, click `+` → **Connectors** → enable `construction`
-
-**PM report workflow:**
-
-```
-帮我生成 PRJ-001 的本周进度报告，包括延误风险和合规状态
-```
-```
-对比 PRJ-001、PRJ-003、PRJ-005 的进度，找出最需要关注的项目
-```
-```
-PRJ-007 有哪些合规问题？列出需要在下周例会上讨论的行动项
+```bash
+docker build -f packages/mcp-server/Dockerfile -t construction-mcp .
+docker run -p 8000:8000 -e PORT=8000 construction-mcp
 ```
 
-Claude automatically calls `get_schedule_data`, `check_compliance`, and other tools, then synthesises a structured report — no manual data export needed.
+Clients connect to `http://<host>:8000/mcp` with header `Authorization: Bearer <api key>`, e.g. Claude Code:
+
+```bash
+claude mcp add --transport http construction http://localhost:8000/mcp --header "Authorization: Bearer cat_…"
+```
 
 ---
 
@@ -225,13 +236,14 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
       "args": [
         "--directory", "/absolute/path/to/construction-ai-toolkit",
         "run", "--package", "construction-mcp-server", "construction-mcp"
-      ]
+      ],
+      "env": { "MCP_USER_ID": "sarah.chen" }
     }
   }
 }
 ```
 
-Restart Claude Desktop → the construction tools appear in the tool menu.
+Restart Claude Desktop → the tools that user's role allows appear in the tool menu. Without `MCP_USER_ID` every call is denied.
 
 **Example prompts after connecting:**
 
@@ -288,6 +300,9 @@ System prompt marked `cache_control: ephemeral` — saves ~85% tokens on repeate
 
 ```
 packages/core-tools/src/core_tools/
+├── authz.py           # Principal, user directory, RBAC + project/crew scope, guarded_call
+├── audit.py           # JSON-lines audit trail
+├── registry.py        # Tool name → function (single source for all surfaces)
 ├── data_layer.py      # CSV loader
 ├── schedule.py        # get_schedule_data, analyze_progress_gap
 ├── weather.py         # check_weather_impact (Open-Meteo)
@@ -303,7 +318,7 @@ packages/delay-agent/src/delay_agent/
 └── config.py          # .env loader
 
 packages/mcp-server/src/construction_mcp/
-├── server.py          # FastMCP app with all primitives registered
+├── server.py          # SecureFastMCP: auth, per-role tool list, guarded primitives, keygen CLI
 ├── tools.py           # MCP tool wrappers
 ├── resources.py       # project://, schedule://, compliance:// handlers
 └── prompts.py         # daily_report, risk_assessment templates
@@ -311,10 +326,8 @@ packages/mcp-server/src/construction_mcp/
 packages/slack-bot/src/slack_bot/
 ├── bot.py             # Slack App entry point (Socket Mode)
 ├── handler.py         # Claude API agentic loop
-├── dispatcher.py      # Tool execution + crew-level filter
+├── dispatcher.py      # Tool execution via core_tools.authz
 ├── tool_defs.py       # Anthropic tool schemas + role filter
-├── roles.py           # Slack user ID → role/crew/allowed tools
+├── roles.py           # Slack user ID → Principal (shared user directory)
 └── config.py          # .env loader
-packages/slack-bot/
-└── roles.json         # User ID → role mapping (edit before running)
 ```
