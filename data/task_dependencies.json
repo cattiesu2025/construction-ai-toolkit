@@ -1,0 +1,66 @@
+{
+  "T001": {"predecessors": [],       "successors": ["T002"]},
+  "T002": {"predecessors": ["T001"], "successors": ["T003"]},
+  "T003": {"predecessors": ["T002"], "successors": ["T004"]},
+  "T004": {"predecessors": ["T003"], "successors": ["T005"]},
+  "T005": {"predecessors": ["T004"], "successors": ["T006", "T007"]},
+  "T006": {"predecessors": ["T005"], "successors": ["T008"]},
+  "T007": {"predecessors": ["T005"], "successors": ["T008"]},
+  "T008": {"predecessors": ["T006", "T007"], "successors": []},
+
+  "T009": {"predecessors": [],       "successors": ["T010"]},
+  "T010": {"predecessors": ["T009"], "successors": ["T011"]},
+  "T011": {"predecessors": ["T010"], "successors": ["T012", "T013"]},
+  "T012": {"predecessors": ["T011"], "successors": ["T013"]},
+  "T013": {"predecessors": ["T011", "T012"], "successors": []},
+
+  "T014": {"predecessors": [],       "successors": ["T015"]},
+  "T015": {"predecessors": ["T014"], "successors": ["T016"]},
+  "T016": {"predecessors": ["T015"], "successors": ["T017"]},
+  "T017": {"predecessors": ["T016"], "successors": ["T018"]},
+  "T018": {"predecessors": ["T017"], "successors": []},
+
+  "T019": {"predecessors": [],       "successors": ["T020"]},
+  "T020": {"predecessors": ["T019"], "successors": ["T021", "T023"]},
+  "T021": {"predecessors": ["T020"], "successors": ["T022", "T024"]},
+  "T022": {"predecessors": ["T021"], "successors": []},
+  "T023": {"predecessors": ["T020"], "successors": ["T024"]},
+  "T024": {"predecessors": ["T021", "T023"], "successors": ["T025"]},
+  "T025": {"predecessors": ["T024"], "successors": []},
+
+  "T026": {"predecessors": [],       "successors": ["T027"]},
+  "T027": {"predecessors": ["T026"], "successors": ["T028"]},
+  "T028": {"predecessors": ["T027"], "successors": ["T029", "T030"]},
+  "T029": {"predecessors": ["T028"], "successors": []},
+  "T030": {"predecessors": ["T028"], "successors": []},
+
+  "T031": {"predecessors": [],       "successors": ["T032"]},
+  "T032": {"predecessors": ["T031"], "successors": ["T033"]},
+  "T033": {"predecessors": ["T032"], "successors": ["T034", "T035"]},
+  "T034": {"predecessors": ["T033"], "successors": []},
+  "T035": {"predecessors": ["T033"], "successors": []},
+
+  "T036": {"predecessors": [],       "successors": ["T037"]},
+  "T037": {"predecessors": ["T036"], "successors": ["T038"]},
+  "T038": {"predecessors": ["T037"], "successors": ["T039", "T040"]},
+  "T039": {"predecessors": ["T038"], "successors": []},
+  "T040": {"predecessors": ["T038"], "successors": []},
+
+  "T041": {"predecessors": [],       "successors": ["T042"]},
+  "T042": {"predecessors": ["T041"], "successors": ["T043"]},
+  "T043": {"predecessors": ["T042"], "successors": ["T044"]},
+  "T044": {"predecessors": ["T043"], "successors": ["T045"]},
+  "T045": {"predecessors": ["T044"], "successors": []},
+
+  "T046": {"predecessors": [],       "successors": ["T047"]},
+  "T047": {"predecessors": ["T046"], "successors": ["T048"]},
+  "T048": {"predecessors": ["T047"], "successors": ["T049"]},
+  "T049": {"predecessors": ["T048"], "successors": ["T050"]},
+  "T050": {"predecessors": ["T049"], "successors": []},
+
+  "T051": {"predecessors": [],       "successors": ["T052"]},
+  "T052": {"predecessors": ["T051"], "successors": ["T053", "T054"]},
+  "T053": {"predecessors": ["T052"], "successors": ["T055"]},
+  "T054": {"predecessors": ["T052"], "successors": ["T055"]},
+  "T055": {"predecessors": ["T053", "T054"], "successors": []}
+}

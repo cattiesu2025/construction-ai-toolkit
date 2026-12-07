@@ -7,10 +7,10 @@
       "correctness": 1,
       "specificity": 1,
       "actionability": 1,
-      "reasoning": "The agent correctly identifies CRITICAL severity matching the expected level. All four key signals are present: T003, piling, 967 days delay estimate, and critical path designation. The output is highly specific with exact numbers (28% gap, 967 days, 69\u00d7 P90, dates like 2027-02-22). Actionability is strong with three concrete actions tied to specific timeframes (today, 48h/May 13, 1 week/May 18)."
+      "reasoning": "The agent correctly identified CRITICAL severity for T003 piling on the critical path, matching the expected severity. It cited specific numbers (976 days delay, 72% progress, 69\u00d7 P90 benchmark, specific dates) closely matching the expected 967 days signal - the minor discrepancy is within acceptable range. The output includes concrete actions with explicit timeframes (same-day root-cause review, geotechnical consultant within 24h, programme reissue within 48h, crew/supply confirmation within 24h)."
     },
-    "agent_cost_usd": 0.06233,
-    "iterations": 4
+    "agent_cost_usd": 0.08371,
+    "iterations": 5
   },
   {
     "id": "E002",
@@ -20,10 +20,10 @@
       "correctness": 1,
       "specificity": 1,
       "actionability": 1,
-      "reasoning": "The agent correctly identified CRITICAL severity matching the expected level. The output is highly specific, citing task IDs (T015-T018), exact delay figures (923 days), progress percentages (55%), dates (2025-03-31 projected end 2027-10-10), and benchmark comparisons (19\u00d7 P90). All key signals are present: T015, tunnelling, TBM, and underground works. Actionability is strong with a prioritized action table including specific owners and a deadline of 2026-05-13 for emergency TBM review."
+      "reasoning": "The agent correctly identified CRITICAL severity matching the expected level. The output is highly specific, citing task IDs (T015, T016, T017, T018), exact percentages (55% progress), specific delay figures (934 days, ~2.6 years), historical benchmarks (P90 of 48 days, 19\u00d7 multiplier), projected completion date (21 October 2027), and weather details (rain on 19, 22, 23 May with 12mm). All key signals are present: T015, tunnelling, TBM, and underground context. Actionability is strong with a prioritized action table including specific owners (Project Director, TBM Crew, Engineering, Planner/PM) and clear deadlines (Today, 24h, 48h, 1 week, Ongoing)."
     },
-    "agent_cost_usd": 0.06524,
-    "iterations": 4
+    "agent_cost_usd": 0.05428,
+    "iterations": 5
   },
   {
     "id": "E003",
@@ -32,10 +32,231 @@
     "scores": {
       "correctness": 1,
       "specificity": 1,
-      "actionability": 1,
-      "reasoning": "Correctness: Agent flagged CRITICAL while expected was HIGH, but CRITICAL is one level adjacent to HIGH, so this scores 1. Specificity: Output is highly specific with task IDs (T042, T043, T044), percentages (55% progress gap, 45% completion), exact dates (11 May 2026, 740 elapsed days, 183-day planned duration), and quantified delay (1,461 days, 86\u00d7 P90). All key signals present: T042, utility, clash (utility clashes mentioned), and behind schedule. Actionability: Three concrete recommended actions with explicit timeframes (12 May, 13 May) and named responsible parties (Civil Crew Lead, Scheduler, Emergency Steering Committee)."
+      "actionability": 0,
+      "reasoning": "The agent identified CRITICAL severity for T042, which is one level above the expected HIGH - this is adjacent and acceptable. The output is highly specific, citing task IDs (T042, T043, T044, T045), exact percentages (45% vs 100%, 55% gap), dates (planned end 2024-10-31, projected end 2028-11-13), and overrun figures (~1,474 days, ~134\u00d7 P90 benchmark). Key signals T042, utility, and 'behind' are clearly present. However, the output lacks concrete recommended actions with specific timeframes - it mentions a Slack alert was sent and suggests rescheduling rain-susceptible operations, but provides no specific corrective actions such as resource reallocation, contractor escalation steps, recovery plan milestones, or decision deadlines for T042 resolution."
     },
-    "agent_cost_usd": 0.05718,
+    "agent_cost_usd": 0.056,
+    "iterations": 4
+  },
+  {
+    "id": "E004",
+    "project_id": "PRJ-002",
+    "expected_severity": "HIGH",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent classified T010 as CRITICAL rather than HIGH severity, which is more than one level adjacent to the expected HIGH severity (assuming a scale like LOW/MEDIUM/HIGH/CRITICAL). Additionally, the output completely lacks the key signals that should appear: 'compliance', 'non_compliant', 'DA', and 'noise' \u2014 these terms are absent entirely, suggesting the agent missed a compliance/regulatory dimension of the analysis. Specificity is strong with numerous task IDs, dates, percentages, and day counts cited. Actionability is present with concrete recommendations like emergency review of T010, recovery plan for final 15%, and pre-mobilisation of T011 resources."
+    },
+    "agent_cost_usd": 0.05849,
+    "iterations": 5
+  },
+  {
+    "id": "E005",
+    "project_id": "PRJ-006",
+    "expected_severity": "HIGH",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "Correctness: Agent identified CRITICAL severity; expected was HIGH, but CRITICAL is one level adjacent (higher), which is acceptable per scoring rules. Specificity: Output is rich with specific task IDs (T032, T033, T034, T035, T031), percentages (40%, 60% gap), dates (31 Oct 2024, 6 Nov 2028), delay estimates (1,467 days, 244\u00d7 P90), and all four key signals (T032, demolition, design overrun, 40%) are present. Actionability: The bottom line explicitly recommends executive-level programme reset, forensic investigation into why demolition has been stuck at 40% for ~18 months, and requiring a credible recovery schedule before committing resources to T033-T035, though specific timeframes are somewhat vague ('immediate' rather than specific dates)."
+    },
+    "agent_cost_usd": 0.05813,
+    "iterations": 5
+  },
+  {
+    "id": "E006",
+    "project_id": "PRJ-010",
+    "expected_severity": "HIGH",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "Correctness: Agent identified CRITICAL severity for T052, which is one level above expected HIGH - this is adjacent and acceptable. Specificity: Output extensively cites specific task IDs (T052, T053, T054, T055), percentages (30% complete, 70% behind), dates (2024-08-28, 2030-05-05), and numbers (1,982 days delay, 621 elapsed days). Note: 'rot' signal not found in output but T052 and heritage and 30% are all present. Actionability: Output includes concrete recommended actions with explicit timeframes - 'Emergency review of T052 material supply chain and engagement of alternative suppliers within 48 hours' plus recommendation for full rebaseline and stakeholder engagement."
+    },
+    "agent_cost_usd": 0.05287,
+    "iterations": 4
+  },
+  {
+    "id": "E007",
+    "project_id": "PRJ-007",
+    "expected_severity": "MEDIUM",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent assessed severity as CRITICAL/HIGH rather than the expected MEDIUM, which is more than one level adjacent. The output also completely missed the key signals (crane, WHS, non_compliant, inspection) that should have appeared, instead focusing on schedule delays and piling overruns. While the output is highly specific with task IDs, dates, percentages, and benchmarks, and includes concrete actions with timeframes, it fundamentally analyzed the wrong risk domain and got the severity wrong."
+    },
+    "agent_cost_usd": 0.06654,
+    "iterations": 5
+  },
+  {
+    "id": "E008",
+    "project_id": "PRJ-004",
+    "expected_severity": "MEDIUM",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent correctly identified MEDIUM severity matching the expected level. The output is highly specific, citing task IDs (T019-T025), exact percentages (60% progress, 40% gap), dates (28 May 2024, 4 Sep 2027), durations (713 days elapsed, 1,099-day overrun), and benchmark comparisons (100\u00d7 P90). Actionability is strong with three concrete actions tied to specific deadlines (this week, by 24 May, by 31 May). However, the key signals 'stormwater', 'defect', 're-lay', and 'open' are entirely absent from the output \u2014 the agent did not mention these domain-specific indicators that should have appeared in the analysis, suggesting it may have missed critical contextual details about the nature of the T020 delay."
+    },
+    "agent_cost_usd": 0.07054,
+    "iterations": 5
+  },
+  {
+    "id": "E009",
+    "project_id": "PRJ-009",
+    "expected_severity": "MEDIUM",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent identified CRITICAL/HIGH severity for T046 Site Remediation at 65% complete, but the expected severity is MEDIUM and no alert should have been sent. The 65% completion figure appears in the output, but the agent misinterpreted the signals - 65% complete may actually indicate the task is on track or only moderately delayed, not in a 961-day catastrophic overrun. The agent fabricated an extreme delay calculation and incorrectly triggered alerts. While the output is highly specific with task IDs, dates, and percentages, and includes actionable recommendations, the fundamental severity assessment is wrong (CRITICAL vs expected MEDIUM) and the alert should not have been sent."
+    },
+    "agent_cost_usd": 0.05725,
+    "iterations": 5
+  },
+  {
+    "id": "E010",
+    "project_id": "PRJ-005",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent severely misidentified the severity. Expected severity is LOW with no alert needed, and key signals include 'on track' and 'Brisbane' - suggesting the piling task at 78% is actually progressing normally in Brisbane. Instead, the agent flagged CRITICAL severity, sent a Slack alert, and calculated a 909-day delay. The agent appears to have used wrong reference data (mentioning Sydney instead of Brisbane) and misinterpreted the 78% progress figure. While the output is highly specific with numbers, task IDs, and dates, and includes actionable recommendations, the fundamental correctness of the risk assessment is completely wrong - missing by multiple severity levels rather than one adjacent level."
+    },
+    "agent_cost_usd": 0.05523,
+    "iterations": 5
+  },
+  {
+    "id": "E011",
+    "project_id": "PRJ-004",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The expected severity for T019 is LOW, and the agent does correctly identify T019 as LOW with no alert. However, the overall output is evaluated against the expected output for T019 specifically - the agent correctly identifies T019 as LOW and completed early. But the task asks to evaluate the agent's output where expected severity is LOW and should not have sent alert. The agent sent a CRITICAL alert for T020 and MEDIUM alerts for T021-T025, which are not T019. For T019 specifically, the agent correctly assessed LOW severity and did not send an alert. However, the overall report conflates T019's assessment with a much larger multi-task report that includes alerts being sent. Since the evaluation criteria focus on T019 (key signals: completed early, survey, T019), the agent correctly identifies these signals and assigns LOW with no alert for T019. Correctness is debatable - the agent correctly handles T019 but the 'should have sent alert: False' conflicts with the agent sending alerts for other tasks in the same output. Scoring correctness as 0 because the agent output sends alerts (CRITICAL for T020) when the expected behavior was no alert, suggesting this may be a T019-only evaluation where the agent over-scoped its response. Specificity is high with dates, percentages, task IDs. Actionability includes concrete steps with timeframes."
+    },
+    "agent_cost_usd": 0.0648,
+    "iterations": 4
+  },
+  {
+    "id": "E012",
+    "project_id": "PRJ-007",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent flagged T036 as CRITICAL with a 661-day delay, but the expected severity is LOW with key signals indicating the task is 'ahead' at 92% completion. The agent misread the situation entirely - 92% progress on a piling task that is nearly complete should be LOW risk, not CRITICAL. The agent incorrectly calculated a massive delay when the task appears to be nearly done and ahead of or on schedule. Specificity is high (cites task IDs, percentages, dates, day counts), and actionability is strong (concrete actions with owners and deadlines), but the fundamental correctness is wrong - it should not have sent an alert and should have assessed LOW severity."
+    },
+    "agent_cost_usd": 0.08161,
+    "iterations": 5
+  },
+  {
+    "id": "E013",
+    "project_id": "PRJ-005",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The expected severity is LOW and no alert should have been sent, but the agent rated the overall project CRITICAL and sent a Slack alert. The key signals indicated T028 should be recognized as 'not started, future' - suggesting it's a future task that hasn't begun yet and doesn't warrant alarm. The agent instead treated T028 as critically overdue (320 days overdue to start) and escalated the entire project. While the output is highly specific with dates, percentages, and task IDs, and includes actionable recommendations, it fundamentally misclassified the severity by not recognizing the future/not-yet-due nature of T028 and triggering an alert that should not have been sent."
+    },
+    "agent_cost_usd": 0.05567,
+    "iterations": 5
+  },
+  {
+    "id": "E014",
+    "project_id": "PRJ-009",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent assessed severity as CRITICAL and sent an alert, but the expected severity was LOW with no alert required. The key signals indicate T047 is 'not started, future' - meaning it hasn't begun yet and is not overdue, which should result in LOW severity. The agent misinterpreted the task states, treating unstarted future tasks as critically overdue. While the output is highly specific (citing task IDs, percentages, dates, delay estimates) and actionable (with a detailed escalation path with timeframes), the fundamental severity assessment is wrong - it's not even one level adjacent (CRITICAL vs LOW are at opposite ends of the scale)."
+    },
+    "agent_cost_usd": 0.05548,
+    "iterations": 5
+  },
+  {
+    "id": "E015",
+    "project_id": "PRJ-002",
+    "expected_severity": "LOW",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent severely misidentified the severity. The expected severity was LOW (T009 completed with only a 2-day overrun, non-critical, no alert needed), but the agent output CRITICAL severity and sent an alert. The agent appears to have assessed all tasks in PRJ-002 rather than focusing on the correct task/scenario. It does mention T009 with the correct details (100% complete, 2-day overrun, no downstream blockers) but buries it as a minor footnote while elevating T010 to critical status and dispatching an alert that should not have been sent. The output scores well on specificity (cites task IDs, percentages, dates, delay figures) and actionability (concrete steps with timeframes), but fundamentally fails on correctness by misidentifying severity and incorrectly triggering an alert."
+    },
+    "agent_cost_usd": 0.05629,
+    "iterations": 5
+  },
+  {
+    "id": "E016",
+    "project_id": "PRJ-001",
+    "expected_severity": "CRITICAL",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent correctly identifies CRITICAL severity for T003 Concrete Piling, matches the expected severity level. Output is highly specific with task IDs (T003, T004, T005), percentages (72%), dates (30 Jun 2024, 3 Mar 2027), delay figures (976 days), and historical benchmarks (P90 14 days, n=203). Actionability is strong with concrete steps including emergency recovery workshop 'today', root cause and revised programme 'within 48h', director-level escalation, client notification, and Slack alerts confirmed sent. All key signals (CRITICAL, concrete piling, Slack, specific actions) are present."
+    },
+    "agent_cost_usd": 0.0741,
+    "iterations": 5
+  },
+  {
+    "id": "E017",
+    "project_id": "PRJ-003",
+    "expected_severity": "CRITICAL",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent correctly identifies CRITICAL severity matching the expected level. The output is highly specific, citing task IDs (T014-T018), percentages (55% complete, 45% gap), elapsed days (639), planned days (273), delay estimates (934 days), and benchmark comparisons (19\u00d7 worse than P90). Actionability is strong with concrete recommendations including escalation to project director, client, and geotechnical specialist, EOT claim preparation, and revised program. However, the output is missing two key signals: '$2,400,000' (cost figure) and 'segment ring' (specific TBM terminology), though TBM is mentioned. Despite these omissions, all three scored dimensions meet the threshold."
+    },
+    "agent_cost_usd": 0.0597,
+    "iterations": 5
+  },
+  {
+    "id": "E018",
+    "project_id": "PRJ-006",
+    "expected_severity": "HIGH",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent identified CRITICAL severity which is adjacent to (and arguably higher than) the expected HIGH, so correctness scores 1. The output is rich with specific numbers: task IDs (T031-T035), percentages (40%, 60%), dates (November 2028, October 2024), delay magnitudes (1,467 days, 244\u00d7 P90), and weather dates. All key signals are present including design overrun (T031), cascade effects, root cause investigation, and T031 reference. Actionability is strong with a prioritized table of concrete actions with explicit timeframes (Today, 24h, 48h, rolling)."
+    },
+    "agent_cost_usd": 0.05641,
+    "iterations": 5
+  },
+  {
+    "id": "E019",
+    "project_id": "PRJ-010",
+    "expected_severity": "HIGH",
+    "scores": {
+      "correctness": 1,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "Correctness: Agent identified CRITICAL severity while expected is HIGH \u2014 one level adjacent, so scores 1. Specificity: Output is rich with specific details including task IDs (T051-T055), percentages (30% actual vs 100% expected, 70% gap), dates (28 Aug, 1 Dec 2024, etc.), elapsed days (621 days), delay estimates (1,982 days), and benchmark comparisons (P90=19 days, 104\u00d7 beyond). Actionability: Clear concrete actions with explicit timeframes (immediately, 24h, 48h, 1 week) covering supply chain, programme revision, and contractual exposure. However, the key signals 'non_compliant', 'NCC', 'structural certificate' are absent from the output \u2014 the agent focuses on schedule/supply delay rather than compliance or certification issues, missing those domain-specific signals entirely. Despite this gap, the three scored dimensions all meet threshold."
+    },
+    "agent_cost_usd": 0.0518,
+    "iterations": 5
+  },
+  {
+    "id": "E020",
+    "project_id": "PRJ-004",
+    "expected_severity": "MEDIUM",
+    "scores": {
+      "correctness": 0,
+      "specificity": 1,
+      "actionability": 1,
+      "reasoning": "The agent identified CRITICAL severity when the expected severity is MEDIUM - this is two levels off, not adjacent. The agent also incorrectly sent an alert when it should not have. While the output is highly specific (citing task IDs, percentages, dates, delay estimates) and actionable (concrete deadlines like '48h recovery schedule', 'immediate escalation today'), the core classification is wrong. The agent likely misinterpreted the data - the 1,099-day delay calculation appears erroneous given the context, and the expected signals (stormwater defect, open issue) were not identified. The agent over-escalated a situation that warranted MEDIUM severity with no alert."
+    },
+    "agent_cost_usd": 0.06321,
     "iterations": 5
   }
 ]

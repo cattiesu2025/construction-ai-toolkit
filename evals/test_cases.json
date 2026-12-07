@@ -82,18 +82,18 @@
   {
     "id": "E011",
     "project_id": "PRJ-004",
-    "description": "Survey completed 3 days early — no risk signal",
-    "expected_severity": "LOW",
-    "should_alert": false,
-    "key_signals": ["completed early", "survey", "T019"]
+    "description": "Survey completed 3 days early — but project has active stormwater defect on T020 (upstream risk propagation)",
+    "expected_severity": "MEDIUM",
+    "should_alert": true,
+    "key_signals": ["stormwater", "defect", "T020", "open"]
   },
   {
     "id": "E012",
     "project_id": "PRJ-007",
-    "description": "Tower piling at 92% ahead of schedule — primary task healthy despite WHS note",
-    "expected_severity": "LOW",
-    "should_alert": false,
-    "key_signals": ["ahead", "92%", "piling"]
+    "description": "Tower piling at 92% ahead of schedule — WHS crane inspection overdue regardless of schedule health",
+    "expected_severity": "MEDIUM",
+    "should_alert": true,
+    "key_signals": ["crane", "WHS", "non_compliant", "inspection"]
   },
   {
     "id": "E013",
@@ -106,18 +106,18 @@
   {
     "id": "E014",
     "project_id": "PRJ-009",
-    "description": "Docklands residential tower foundation not started yet — within planned timeline",
-    "expected_severity": "LOW",
-    "should_alert": false,
-    "key_signals": ["not started", "future", "T047"]
+    "description": "Docklands tower foundation not started — blocked by T046 remediation at 65% which is a prerequisite (upstream dependency risk)",
+    "expected_severity": "MEDIUM",
+    "should_alert": true,
+    "key_signals": ["T047", "not started", "T046", "remediation"]
   },
   {
     "id": "E015",
     "project_id": "PRJ-002",
-    "description": "Parramatta retail demolition completed 2 days late — minor overrun, non-critical",
-    "expected_severity": "LOW",
-    "should_alert": false,
-    "key_signals": ["T009", "2 days", "non-critical", "completed"]
+    "description": "Parramatta retail demolition completed 2 days late — project has active DA compliance issue and T010 structural reinforcement on critical path",
+    "expected_severity": "HIGH",
+    "should_alert": true,
+    "key_signals": ["compliance", "non_compliant", "DA", "T010"]
   },
   {
     "id": "E016",

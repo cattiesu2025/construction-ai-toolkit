@@ -44,7 +44,7 @@ class TestAgentTools:
 
     def test_tools_count(self):
         from delay_agent.agent import TOOLS
-        assert len(TOOLS) == 5
+        assert len(TOOLS) == 6
 
     def test_all_tools_have_required_fields(self):
         from delay_agent.agent import TOOLS

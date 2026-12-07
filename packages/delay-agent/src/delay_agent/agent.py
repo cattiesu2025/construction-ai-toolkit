@@ -4,7 +4,7 @@ import anthropic
 from delay_agent import config  # must be first: triggers sys.path setup for workspace packages
 from delay_agent import notifier
 from delay_agent.prompts import SYSTEM_PROMPT
-from core_tools import schedule, weather, history
+from core_tools import schedule, weather, history, dependencies
 
 _client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
 
@@ -59,6 +59,17 @@ TOOLS: list[dict] = [
         },
     },
     {
+        "name": "get_task_dependencies",
+        "description": "Get the predecessor and successor tasks for a specific task, and assess cascade risk if this task is delayed",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "task_id": {"type": "string", "description": "Task ID e.g. T003"}
+            },
+            "required": ["task_id"],
+        },
+    },
+    {
         "name": "send_slack_alert",
         "description": "Send a delay risk alert to the Slack channel. Only call when severity >= MEDIUM.",
         "input_schema": {
@@ -81,6 +92,7 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "analyze_progress_gap": lambda **kw: schedule.analyze_progress_gap(**kw),
     "check_weather_impact": lambda **kw: weather.check_weather_impact(**kw),
     "get_history_delays": lambda **kw: history.get_history_delays(**kw),
+    "get_task_dependencies": lambda **kw: dependencies.get_task_dependencies(**kw),
     "send_slack_alert": lambda **kw: notifier.send_slack_alert(**kw),
 }
 
