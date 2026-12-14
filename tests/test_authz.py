@@ -76,8 +76,8 @@ class TestRolePermissions:
 
     def test_allowed_tools_per_role(self, directory):
         assert directory.by_id("worker1").allowed_tools() == ["get_schedule_data", "analyze_progress_gap"]
-        assert len(directory.by_id("pm1").allowed_tools()) == 6
-        assert len(directory.by_id("admin").allowed_tools()) == 6
+        assert len(directory.by_id("pm1").allowed_tools()) == 7
+        assert len(directory.by_id("admin").allowed_tools()) == 7
 
 
 class TestDataScope:

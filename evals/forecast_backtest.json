@@ -1,0 +1,38 @@
+{
+  "snapshots": 189,
+  "projects": 64,
+  "runs_per_snapshot": 500,
+  "pace": {
+    "history": {
+      "cover_p10": 0.376,
+      "cover_p50": 0.524,
+      "cover_p80": 0.804,
+      "cover_p90": 0.873,
+      "p50_err_pct_median": 5.5,
+      "p50_err_pct_mean": 12.2,
+      "brier_on_time": 0.225
+    },
+    "current": {
+      "cover_p10": 0.402,
+      "cover_p50": 0.556,
+      "cover_p80": 0.81,
+      "cover_p90": 0.889,
+      "p50_err_pct_median": 5.6,
+      "p50_err_pct_mean": 13.8,
+      "brier_on_time": 0.229
+    }
+  },
+  "baselines_err_pct_median": {
+    "planned": 8.4,
+    "velocity": 4.9
+  },
+  "baselines_err_pct_mean": {
+    "planned": 14.9,
+    "velocity": 12.5
+  },
+  "late_projects_share": 0.619,
+  "brier_on_time_baselines": {
+    "base_rate": 0.236,
+    "velocity_yes_no": 0.28
+  }
+}

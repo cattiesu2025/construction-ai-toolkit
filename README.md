@@ -32,18 +32,98 @@ construction-ai-toolkit/
 
 ### Project A — Delay Detection Agent
 
+Code decides, the LLM explains. Severity and the alert are produced by
+deterministic, unit-tested rules; the LLM only turns the findings into a
+readable alert, and its output is validated before anything is sent.
+
 ```
 APScheduler (daily 7:00 AM)
         ↓
-  Claude Agent (claude-sonnet-4-6)
-        ↓ Tool Use loop (max 10 iterations)
-  ┌─────────────────────────────────────┐
-  │ get_schedule_data   → SQL (tasks)   │
-  │ analyze_progress_gap → statistics   │
-  │ check_weather_impact → Open-Meteo   │
-  │ get_history_delays  → SQL (history) │
-  │ send_slack_alert    → Slack webhook │
-  └─────────────────────────────────────┘
+  core_tools.risk — deterministic grading
+  ├── CPM forward/backward pass over the dependency graph (core_tools.cpm)
+  │     total / free float per task, forecast finish from current velocity,
+  │     cascade risk = forecast slip vs float (does it move the project end date?)
+  ├── progress gap + own overrun vs historical P90 (DSLIB, rain-adjusted) per in-progress task
+  ├── open defects (severity, cost to fix)
+  ├── compliance (non-compliant approvals, WHS)
+  └── Monte Carlo forecast over every unfinished task, started or not
+        (P(late) ≥ 50% → MEDIUM, ≥ 70% → HIGH; names the tasks driving the end date)
+        ↓  severity + findings with evidence (same input → same output)
+  ReAct root-cause investigation (severity ≥ HIGH, INVESTIGATE_THRESHOLD)
+  ├── reason → call a read-only tool → observe → decide the next check
+  │     schedule, progress gap, dependencies/float, defects, history, compliance
+  ├── follows the dependency chain upstream ("T003 is late because D001 on T001…")
+  └── grounding guard: every cause must cite IDs that exist AND were retrieved
+        in this loop — anything else is dropped, never shown to the site team
+        ↓  verified root causes
+  LLM (AGENT_MODEL: Claude or a local model via Ollama) — explanation
+        ↓  JSON {headline, summary, actions}
+  Output guards → retry with the list of problems → template fallback
+  ├── valid JSON with the required fields
+  ├── cites every driver of the severity (task / defect / regulation IDs)
+  ├── no invented IDs, no contradicting severity
+        ↓
+  Code sends the Slack alert when severity ≥ MEDIUM
+```
+
+`AGENT_MODE=autonomous` keeps the original design for comparison: the LLM
+drives the tools in a loop, applies the rubric from its prompt and decides
+whether to call `send_slack_alert` itself. `--model rules` runs the hybrid
+pipeline with no LLM at all (template explanation, $0).
+
+**Where ReAct fits — and where it doesn't.** Grading and alerting are fixed
+procedures with a fixed rubric, so they are a workflow in code. Root-cause
+analysis is open-ended — which record to check next depends on what the last
+one showed — so that step is a ReAct agent. It is boxed in: read-only tools, an
+iteration cap, and a grounding check on its answer; it can make the alert more
+useful but it cannot suppress or change it.
+
+**Why the split:** in the autonomous design the small local models often
+reached the right conclusion in text and then never called the alert tool, or
+stopped after one or two tool calls and graded from partial evidence. Those are
+decisions that don't need a language model, so they moved into code, where
+they are reproducible and testable; the model does what it is good at —
+explaining and proposing actions — and is checked when it does.
+
+**The two designs side by side.** Purple steps are decided by the LLM, teal
+steps run as code.
+
+Autonomous (`AGENT_MODE=autonomous`): the LLM makes every decision, including
+whether the alert goes out.
+
+```mermaid
+flowchart TD
+    A[Trigger: project ID + today] --> B[LLM picks the next tool<br/>ReAct loop, max 10 turns]
+    B <--> T[Read-only tools<br/>schedule, defects, compliance, ...]
+    B --> C[LLM grades severity<br/>rubric in the prompt]
+    C --> D{LLM decides whether<br/>to call send_slack_alert}
+    D -->|calls it| E[Alert sent<br/>severity chosen by the LLM]
+    D -->|does not| F[Text report only<br/>alert can be missed or claimed]
+    classDef llm fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef code fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class B,C,D llm
+    class T code
+```
+
+Hybrid (default): code grades and alerts. The ReAct agent investigates root
+causes, and its output is checked before anyone sees it.
+
+```mermaid
+flowchart TD
+    A[Trigger: project ID + today] --> R[Rules grade the project<br/>schedule, CPM, defects, compliance, Monte Carlo forecast]
+    R --> Q{Severity ≥ HIGH?}
+    Q -->|yes| I[ReAct root-cause investigation<br/>cannot change the severity]
+    I <--> T[Read-only tools<br/>defects, dependencies, history, ...]
+    I --> G[Grounding check<br/>drop causes with no retrieved evidence]
+    G --> X[LLM writes the explanation<br/>guards, retry, template fallback]
+    Q -->|no| X
+    X --> S{Severity ≥ MEDIUM?}
+    S -->|yes| AL[Code sends the Slack alert<br/>severity from the rules]
+    S -->|no| N[No alert]
+    classDef llm fill:#EEEDFE,stroke:#534AB7,color:#3C3489
+    classDef code fill:#E1F5EE,stroke:#0F6E56,color:#085041
+    class I,X llm
+    class R,Q,T,G,S,AL code
 ```
 
 ### Project B — MCP Server
@@ -55,8 +135,8 @@ Claude Desktop / Cursor / Claude Code
   Construction MCP Server
   ├── Auth: API key → user (SHA-256 hashed at rest), 401 + RFC 9728 metadata otherwise
   ├── tools/list filtered per role; every call / resource / prompt authorized
-  ├── Tools (5):     find_defects_by_type, check_compliance, lookup_regulation,
-  │                  get_schedule_data, analyze_progress_gap
+  ├── Tools (6):     find_defects_by_type, check_compliance, lookup_regulation,
+  │                  get_schedule_data, analyze_progress_gap, forecast_project
   ├── Resources (3): project://{id}, schedule://{id}, compliance://{id}
   └── Prompts (2):   daily_report_template, risk_assessment_template
         ↓
@@ -74,7 +154,7 @@ User @mentions bot in Slack
         ↓
   Slack ID → user (config/users.json: admin / pm / worker)
         ↓
-  Claude API (claude-opus-4-7) + role-filtered tool definitions
+  LLM provider (BOT_MODEL: Claude or local) + role-filtered tool definitions
         ↓ Tool Use loop
   ┌─────────────────────────────────────────────┐
   │ get_schedule_data    → schedule + crew filter│
@@ -131,6 +211,27 @@ uv run construction-mcp-keygen sarah.chen
 
 ---
 
+## Model Providers (Claude or self-hosted)
+
+Construction data — budgets, defects, compliance findings — is often contractually sensitive. Every agent surface therefore runs through a provider-neutral layer (`core_tools/llm.py`) and can use either Claude or a model hosted on your own hardware:
+
+| Spec (`AGENT_MODEL` / `BOT_MODEL` / `--model`) | Backend | Data leaves the machine? |
+|---|---|---|
+| `anthropic:claude-sonnet-4-6` (or bare `claude-…`) | Anthropic SDK, prompt caching on the system prompt | yes |
+| `ollama:qwen2.5:7b` | Ollama `/api/chat` (`OLLAMA_BASE_URL`, `OLLAMA_NUM_CTX`) | no |
+
+- **One loop, two wire formats.** The conversation is kept as provider-neutral turns; each provider converts it (Claude: `tool_use` / batched `tool_result` blocks; Ollama: `tool_calls` / `role: tool`). Claude's own assistant content is replayed verbatim so thinking blocks stay valid.
+- **Tool calls are validated before execution** against each tool's JSON schema (missing/unknown arguments, types, enums). Invalid calls go back to the model as errors and are counted — small models make these mistakes far more often.
+- **Text-embedded tool calls are recovered.** Local models sometimes print `{"name": …, "arguments": …}` as text instead of a tool call; the Ollama provider detects this and counts it separately.
+- Authorization (Slack bot) is unchanged: tools are still offered per role and every call still goes through `core_tools.authz`.
+
+```bash
+ollama pull qwen2.5:7b && ollama serve
+AGENT_MODEL=ollama:qwen2.5:7b uv run run-delay-agent PRJ-001
+```
+
+---
+
 ## Quick Start
 
 ### Prerequisites
@@ -154,23 +255,32 @@ uv run construction-db init
 ### Run Project A — Delay Agent (one-shot)
 
 ```bash
-uv run python -c "
-from delay_agent.agent import run_delay_agent
-result = run_delay_agent('PRJ-001')
-print(result['summary'])
-print(f'Cost: \${result[\"token_usage\"][\"estimated_cost_usd\"]:.4f}')
-"
+uv run run-delay-agent PRJ-001                              # AGENT_MODEL (default: Claude Sonnet 4.6)
+uv run run-delay-agent PRJ-001 --model ollama:qwen2.5:7b   # fully local
+uv run run-delay-agent PRJ-001 --model rules               # rules only, no LLM
+uv run run-delay-agent PRJ-001 --mode autonomous           # LLM-driven baseline
 ```
 
 ### Run Project A — Eval Suite
 
 ```bash
-# Run all 20 eval cases (takes ~15 min, costs ~$1.50)
+# Run all 20 eval cases on the configured agent model
 uv run run-eval
 
-# Quick validation — first 3 cases only
-uv run run-eval 3
+# Quick validation — first 3 cases only, on a local model
+uv run run-eval 3 --model ollama:qwen2.5:7b
+
+# Deterministic rules only, no judge: free, instant
+uv run run-eval --model rules --no-judge
+
+# The LLM-driven baseline, for before/after comparison
+uv run run-eval --model ollama:qwen2.5:7b --mode autonomous
+
+# Side-by-side table of every run in evals/results/ (also written to evals/COMPARISON.md)
+uv run python evals/compare.py
 ```
+
+The judge is pinned to `JUDGE_MODEL` (default Claude Sonnet 4.6) so different agent models are graded by the same grader. `JUDGE_MODEL=claude-cli:sonnet` grades through the local `claude --print` CLI instead, on your Claude subscription rather than API billing (log in with `claude` first); Slack alerts are forced into dry-run during evals. "Today" is pinned to the data snapshot, 2024-09-30 (`EVAL_AS_OF`): the latest event in the sample data is 2024-09-25, and at a later date every in-progress task would be years late.
 
 ### Run Project B — MCP Server
 
@@ -213,10 +323,11 @@ All tools read from a relational database through `core_tools.data_layer` — pa
 | | |
 |---|---|
 | Backends | **PostgreSQL** (docker compose / production) · **SQLite** (zero-setup default, tests) — chosen by `DATABASE_URL` |
-| Schema | `core_tools/schema.py`: 6 tables with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
+| Schema | `core_tools/schema.py`: 8 tables with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
 | Migrations | Alembic (`core_tools/migrations/`); a test fails if `schema.py` and the migrations drift apart |
 | Dependencies | task graph stored as an edge table (`task_dependencies`), not a JSON file |
 | Seed data | `data/*.csv` + `task_dependencies.json`, loaded by `construction-db seed` |
+| Reference data | Rebuilt from public sources, reloaded on every `init`: `historical_delays.csv` (v2 benchmark), `duration_ratio_quantiles.csv` (both DSLIB), `climate_rain_days.csv` (Open-Meteo); v1 sample kept in `data/archive/` |
 
 ```bash
 uv run construction-db init      # migrate to head; seed if empty (safe to run repeatedly)
@@ -226,6 +337,192 @@ uv run construction-db current   # show applied revision
 
 # Point everything at Postgres instead of SQLite
 export DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction
+```
+
+### Delay benchmark (v2: DSLIB + local wet weather)
+
+`historical_delays` is the benchmark behind the P90 rule in `core_tools.risk`
+and the `get_history_delays` tool.
+
+| Version | File | Content |
+|---|---|---|
+| v1 | `data/archive/historical_delays_v1_sample.csv` | Illustrative per-city/season figures. Not loaded. |
+| **v2** | `data/historical_delays.csv` | Task-type benchmark from **DSLIB** (real projects), made local by a rain-day adjustment per city and month. |
+
+No public Australian dataset has task-level planned vs actual durations
+(public reporting, e.g. VAGO's major projects tables, stops at whole-project
+dates). So v2 is a reference-class benchmark: real activity data from another
+country, adjusted for local conditions, with both sources named in every
+answer.
+
+**Layer 1 — DSLIB**, the empirical project library of Ghent University's OR&S group:
+
+> Batselier, J. & Vanhoucke, M. (2015). Construction and evaluation framework
+> for a real-life project database. *International Journal of Project
+> Management*, 33(3), 697–710. https://doi.org/10.1016/j.ijproman.2014.09.004
+
+- **Scope:** construction projects whose tracking data is rated authentic
+  (green) in that paper: 72 projects. 995 bookkeeping entries are dropped
+  (planned under 2 working days, or actual/planned outside 0.1–10×), leaving
+  3,445 finished activities, 76% mapped to a task type by Dutch/French/English
+  keywords. A task type needs ≥ 20 activities from ≥ 5 projects; others
+  (`survey`, `tunnelling`, unknown types) fall back to the pooled `all` row
+  (`"pooled": true` in the tool result).
+- **Measure: the task's own duration overrun** = max(0, actual − planned
+  duration) in calendar days. Slip inherited from late predecessors is left
+  out: whether it moves the project end is the CPM cascade rule's job. The
+  rubric compares the same quantity for an in-progress task:
+  `overrun_days_estimate` = projected − planned duration.
+- **Per task type:** `delay_frequency_pct` = share that overran;
+  `avg_delay_days` = mean overrun of those; `p90_delay_days` = 90th percentile
+  overrun. (Column names predate v2.) No delay causes, city or season in DSLIB.
+- **Full distribution** of actual/planned duration per task type (quantiles
+  0, 5, …, 100) in `duration_ratio_quantiles`, for the forecast below.
+
+**Layer 2 — wet weather by city and month** (`core_tools.climate`):
+
+- Daily precipitation 1995–2024 from the Open-Meteo historical API (ERA5) for
+  each project city and for Ghent; share of days with ≥ 1 mm (the BoM rain-day
+  convention) per calendar month. Same source for every location, so
+  differences are like-for-like.
+- Adjustment = Σ over the task's working days of sensitivity × (P(rain day |
+  city, month) − P(rain day | Ghent, month)). Ghent has ~144 rain days a year,
+  more than any project city, so the adjustment is usually negative: a
+  Brisbane excavation in August gets a lower P90 than in February.
+- **Assumption, not data:** `WEATHER_SENSITIVITY` (share of a rain day lost:
+  excavation 1.0 … facade 0.6 … fitout/MEP 0).
+
+Switching v1 → v2 and adding the weather layer left every project and task
+severity in the sample data unchanged (as-of 2024-07-15 and 2024-09-30).
+
+Rebuild (download the [DSLIB release zip](https://github.com/MarioVanhoucke/DSLIB-Dynamic-Scheduling-Empirical-Project-Library/releases/latest) and unpack it):
+
+```bash
+uv run --with openpyxl import-dslib "path/to/DSLIB 3.4"
+uv run import-climate
+```
+
+Only aggregates are committed. DSLIB has no licence file and asks to be
+cited, so the raw activity data stays out of the repository.
+
+### Project forecast (Monte Carlo)
+
+`forecast_project(project_id, on_date=None)` (MCP, Slack; roles admin and pm)
+answers "when will we finish, how sure are we, and what will we be doing on
+day X?" (`core_tools.forecast`):
+
+- 2,000 simulated schedules over the dependency network. Finished tasks keep
+  their dates; every other task draws actual/planned from its task type's
+  DSLIB distribution; in-progress tasks simulate only the remaining work;
+  each window gets the city's rain-day adjustment.
+- Returns project finish P10/P50/P80/P90, P(finish by the planned date), per
+  task finish P50/P90 and criticality index (share of runs in which it drives
+  the end date), and with `on_date` the chance each task is in progress or
+  done that day. Fixed seed: same data, same answer.
+
+**Backtest on real projects** (`core_tools.dslib_backtest`, results in
+`evals/forecast_backtest.json`): 64 DSLIB projects whose tracking
+ran to completion, replayed at the tracking periods nearest 25/50/75% of the
+planned duration (189 snapshots), forecast with a duration
+distribution that leaves the project itself out.
+
+| | P10 | P50 | P80 | P90 | P50 error (median / mean, % of planned duration) | Brier P(on time) |
+|---|---|---|---|---|---|---|
+| Ideal coverage | 0.10 | 0.50 | 0.80 | 0.90 | | |
+| **pace = history** (default) | 0.38 | 0.52 | 0.80 | 0.87 | 5.5 / 12.2 | 0.225 |
+| pace = current | 0.40 | 0.56 | 0.81 | 0.89 | 5.6 / 13.8 | 0.229 |
+| Planned finish | | | | | 8.4 / 14.9 | |
+| Current velocity, no uncertainty (CPM forecast) | | | | | 4.9 / 12.5 | 0.28 (yes/no) |
+| Always the base rate (62% late) | | | | | | 0.236 |
+
+What this says:
+- **The ranges are usable:** P80 and P90 cover the real finish about as often
+  as they should. That is the forecast's job — "90% sure we finish by …".
+- **The low end is not:** P10 covers ~40% instead of 10%. Many DSLIB
+  activities are recorded exactly on plan, so the distribution has a lump at
+  "as planned" and the low quantiles sit on it.
+- **The midpoint is no sharper than simple extrapolation** (P50 error 5.5% vs
+  4.9% for current velocity), and P(on time) beats the base rate only a
+  little (Brier 0.225 vs 0.236) — it does clearly beat a yes/no answer (0.28).
+- `pace = history` (remaining work goes like typical tasks) beat `current`
+  (today's velocity plus noise) on Brier and mean error, so it is the default.
+
+Relations are finish-to-start in the sample data; the backtest also uses
+DSLIB's SS/FF/SF relations and lags.
+
+```bash
+uv run --with openpyxl python -m core_tools.dslib_backtest "path/to/DSLIB 3.4" --out evals/forecast_backtest.json
+```
+
+**Backtest of the alert rules** (`core_tools.rule_backtest`, results in
+`evals/rule_backtest.json`). The hybrid agent's alert decision comes from the
+rules, so this measures what the hybrid pipeline would really have told a
+project manager. It uses the same 189 snapshots. Every in-progress activity is
+graded by `risk.grade_schedule` with the production inputs: the progress gap
+from `schedule.progress_metrics`, the P90 overrun for its type with the
+project left out, and the cascade risk from two deterministic forecasts (the
+task finishing at today's velocity vs on plan). The outcome is what really
+happened: a project or task counts as late when it finished more than 10% of
+its planned duration after the planned finish. DSLIB has no defect or
+compliance records, so only the schedule rules are tested.
+
+Will this project finish late? (189 snapshots, 40% were late)
+
+| Alert when … | Alert rate | Precision | Recall | F1 |
+|---|---|---|---|---|
+| Schedule rules grade MEDIUM or above (before the forecast rule) | 11% | 55% | 15% | 0.23 |
+| **Schedule rules or P(late) ≥ 50% (hybrid agent now)**, held-out projects | 31% | 67% | 52% | **0.59** |
+| Monte Carlo forecast alone: P(late) ≥ 50% | 25% | 75% | 48% | 0.59 |
+| Any in-progress task is 10%+ behind its expected progress | 25% | 49% | 31% | 0.38 |
+| Today's velocity projects a late finish | 17% | 75% | 32% | 0.45 |
+| Always | 100% | 40% | 100% | 0.57 |
+
+What this found, and what changed:
+- **The schedule rules were conservative and missed most late projects.**
+  When they alerted they were right about half the time, but they caught 15%
+  of the projects that finished late. On activities not yet due, a MEDIUM+
+  grade was late 83% of the time (10 of 12), but most late activities were
+  graded LOW.
+- **The misses come from the cascade gate, and from not looking ahead.**
+  Severity is LOW whenever the slip looks absorbed by float (183 activities,
+  45% of them still late) or the task has no successors (52, 90% late). 14
+  activities whose slip did move the project end were graded LOW because their
+  progress gap was under 10%; all 14 finished late (the gap is measured from
+  the task's own start, so a task that started late but runs at plan speed
+  shows no gap). And the rules grade only tasks already under way: risk in
+  tasks not started yet (an overrun-prone task type, a rainy season, no float)
+  is invisible to them.
+- **So the forecast became a rule.** `risk.assess_project` now adds a
+  `forecast` finding: MEDIUM when the Monte Carlo P(finishing more than 10% of
+  the planned duration late) is at least 50%, HIGH at 70%. The finding names
+  the unfinished tasks that most often drive the end date (criticality index),
+  and the ReAct investigation is told to explain why those tasks threaten it.
+  The schedule, defect and compliance rules are unchanged.
+- **Thresholds were not tuned on the scores they are reported with.** 50% is
+  fixed ("late in most simulated schedules"). 70% was chosen by grouped
+  5-fold cross-validation (projects never split across folds, as the lowest
+  cut-off with at least 85% precision on the training folds); on the held-out
+  folds HIGH alerts were right 80% of the time, short of that 85% target.
+  Tuning the MEDIUM cut-off for F1 instead would alert on half of all
+  snapshots at 49% precision, barely better than always alerting, so it was
+  not used.
+- **Forecast alone is as good as rules plus forecast** (F1 0.59 both; the
+  schedule rules add 3 late projects and 7 false alarms). The schedule rules
+  stay because they say which task is behind and by how much, which the
+  explanation and the investigation use.
+- On the 10 sample projects the forecast rule fires once (PRJ-001, MEDIUM,
+  already HIGH from other rules), so no sample project's severity changed.
+- The 20-scenario eval below could not show any of this, because it compares
+  the rules with AI-written labels, not with outcomes.
+
+Limits: Belgian building projects only, tracking data in weekly to monthly
+periods, the backtest's cascade risk is computed from forecasts rather than
+from CPM float, the backtest forecast runs 300 simulations without weather
+(production: 2,000 with the city's rain days), and 64 projects is a small
+sample: the held-out numbers would move by several points with another split.
+
+```bash
+uv run --with openpyxl python -m core_tools.rule_backtest "path/to/DSLIB 3.4" --out evals/rule_backtest.json
 ```
 
 Containers run `construction-db init` on start; on PostgreSQL it holds an advisory lock, so several services starting together don't race each other's migrations.
@@ -261,7 +558,11 @@ claude mcp add --transport http construction http://localhost:8000/mcp --header 
 
 ---
 
-## Claude Desktop Integration (Local)
+## Claude Desktop / Claude Code Integration (Local)
+
+The recommended way to use the MCP server: Claude launches it over stdio on your
+machine, so there is no server to host, no public URL and no API key. (Claude.ai
+on the web can only reach a public HTTPS endpoint — see Deployment.)
 
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
@@ -269,45 +570,158 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 {
   "mcpServers": {
     "construction": {
-      "command": "uv",
+      "command": "/absolute/path/to/uv",
       "args": [
         "--directory", "/absolute/path/to/construction-ai-toolkit",
         "run", "--package", "construction-mcp-server", "construction-mcp"
       ],
-      "env": { "MCP_USER_ID": "sarah.chen" }
+      "env": { "MCP_USER_ID": "admin", "AS_OF_DATE": "2024-09-30" }
     }
   }
 }
 ```
 
-Restart Claude Desktop → the tools that user's role allows appear in the tool menu. Without `MCP_USER_ID` every call is denied.
+- `command`: use the full path from `which uv` — Claude Desktop does not inherit your shell's `PATH`.
+- `MCP_USER_ID`: whose permissions the session has (`config/users.json`). `admin` sees every project; `sarah.chen` (pm) only PRJ-001. Without it every call is denied.
+- `AS_OF_DATE`: the MCP server does not read `.env`, so pin "today" to the sample-data snapshot here; otherwise every task looks years late.
+
+Restart Claude Desktop → the tools that user's role allows appear in the tool menu.
+
+Claude Code (registered for this project only):
+
+```bash
+claude mcp add -s local construction -e MCP_USER_ID=admin -e AS_OF_DATE=2024-09-30 -- "$(which uv)" --directory "$PWD" run --package construction-mcp-server construction-mcp
+```
 
 **Example prompts after connecting:**
 
 - `@project://PRJ-001 What are the biggest risks on this project today?`
 - Select `/risk_assessment_template` → enter PRJ-003 → full risk report
 - Select `/daily_report_template` → enter PRJ-005 → client-ready daily report
+- `PRJ-008 会不会延期？按期完成的概率是多少？` → calls `forecast_project`
 
 ---
 
 ## Eval Results
 
-20 test scenarios (10 should-alert, 10 should-not-alert) judged by LLM-as-judge across 3 dimensions:
+These scenarios test the agent's behaviour: which tools it calls, whether it
+grounds its claims, whether the alert goes out. They are not a test of
+whether the risk call is right. The 20 labels were written by an AI, and four
+were revised after the rules changed, so agreement with
+them is not accuracy. For accuracy against what really happened, see the rule
+backtest under Project forecast.
 
-| Metric | Score |
-|--------|-------|
-| Correctness (severity classification) | **100%** (3-case pilot) |
-| Specificity (cites exact data) | **100%** |
-| Actionability (concrete next steps) | **100%** |
-| Avg iterations per project | 4.3 |
-| Avg cost per project scan | $0.06 |
+20 labelled scenarios across the 10 projects, evaluated at the data snapshot
+(2024-09-30) against the v2 delay benchmark (DSLIB + wet-weather adjustment).
+The 3B/7B models run locally via Ollama; Sonnet (as agent and as judge) runs
+through the local `claude` CLI on a Claude subscription
+(`claude-cli:sonnet`), so the whole run costs $0 in API fees. Regenerate with `uv run python evals/compare.py`; the full table
+is in `evals/COMPARISON.md`.
+
+| | Autonomous 3B | Autonomous 7B | Autonomous Sonnet* | Hybrid 3B | Hybrid 7B | Hybrid Sonnet* | Rules only |
+|---|---|---|---|---|---|---|---|
+| Alert decision accuracy | 45% | 17% | 75% | **80%** | **80%** | **80%** | 80% |
+| Severity exact | 25% | 11% | 50% | **60%** | **60%** | **60%** | 60% |
+| Severity within ±1 | 50% | 39% | 90% | **100%** | **100%** | **100%** | 100% |
+| Judge: correctness (±1 level) | 35% | 89% | 90% | **100%** | **100%** | **100%** | 100% |
+| Judge: specificity | 85% | 100% | 100% | **100%** | **100%** | **100%** | 100% |
+| Judge: actionability | 0% | 72% | 100% | **100%** | **100%** | **100%** | 70% |
+| Avg tool calls / case | 1.8 | 7.3 | 9.8 | 1.8 | 2.9 | 3.2 | 0 |
+| Runs that errored (iteration cap) | 0 | 2 | 0 | 0 | 0 | 0 | 0 |
+| Invalid tool-call rate | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| ReAct investigations with a grounded root cause | — | — | — | 64% | 100% | 91% | — |
+| Root causes kept / dropped by grounding | — | — | — | 18 / 4 | 26 / 0 | 38 / 0 | — |
+| Latency p50 | 26 s | 126 s | 41 s | 22 s | 79 s | 19 s | 0.2 s |
+
+All runs use the same "today": `AS_OF_DATE=2024-09-30` drives every tool, and
+the autonomous agent's system prompt states `TODAY: 2024-09-30` (the Slack bot's
+prompt does the same), so no model falls back to the real date. The autonomous
+agent has the same eight data sources as the rules: schedule, progress gap,
+dependencies, weather, history, defects, compliance, plus the alert tool.
+
+\* Sonnet runs through the local `claude` CLI (`--model claude-cli:sonnet`), which
+cannot hand tool calls back to a caller, so tool use is emulated in text: the
+tool schemas go into the prompt and `<tool_call>{...}</tool_call>` blocks in the
+reply are parsed and executed by the same loop as the other models. Native API
+tool use may score differently.
+
+How to read this:
+
+- **Autonomous → hybrid** is the architecture change. When the LLM decides
+  severity and whether to alert, the small models fail in two different ways.
+  3B stops after one or two calls (it never opens defects or compliance) and
+  grades most projects LOW. 7B does the opposite: it calls 7–8 tools and writes
+  a correct analysis (judge correctness 89%), then ends with a text report and
+  never calls `send_slack_alert`, so it alerts on 0 of 18 completed runs. Adding
+  the defect and compliance tools lengthened the workflow, and that cost 7B its
+  final step (56% → 17%). With the decision moved into code, alert accuracy is
+  80% on the same models.
+- **A stronger model gets close to the rules but is still less reliable.** Given
+  the same data sources, Sonnet's alert decisions match the rules on 19 of 20
+  cases (75% vs 80%, up from 50% before it had defect and compliance tools), and
+  it misses the same four ambiguous labels the rules miss. The 20th case (E012)
+  shows the risk of letting the model decide: Sonnet called three tools,
+  graded the project MEDIUM, then wrote that the Slack webhook was not configured
+  and described a Sydney weather forecast it had never fetched. No alert was
+  sent. Code that always sends cannot do this.
+- **The hybrid columns have identical accuracy by design.** The rules
+  decide, so the model only affects the root-cause investigation and the
+  explanation. The judge shows what the model adds: rules-only explanations are
+  correct and specific but only 70% actionable; the LLM explanations reach 100%.
+- **v1 → v2 benchmark did not change a single decision.** Every task's severity
+  is identical under the v1 sample benchmark and the v2 DSLIB benchmark, so the
+  rules-only and hybrid accuracy rows are unchanged (80% / 60% / 100%).
+- **Tool design matters more than the data for small models.** The first v2
+  version of `get_history_delays` asked the model for task type, city, start
+  date and duration. qwen2.5:7b invented them (`start: 2024-01-01`,
+  `duration_days: 365`, `city: "CityName"`, task names instead of types) or
+  passed an unsupported `project_id`; four investigations hit the iteration cap
+  and the grounded rate fell from 100% to 45%. Even the "successful" calls
+  returned a different P90 from the one the rules used. v1 had the same flaw
+  with fewer arguments: calls like `task_type: "Concrete Piling"` silently got
+  "no data". The tool now takes only `task_id` and derives the rest from the
+  task record, so it returns exactly the P90 the rules grade with (a test checks
+  this). Invalid calls went to 0% and no investigation hits the cap.
+- **Grounding catches citations, not numbers.** In the latest run (after the
+  forecast rule was added) 3B's four dropped causes cite tool or field names
+  (`analyze_progress_gap`, `non_compliant_items`) instead of record IDs, on
+  PRJ-002; Sonnet answered one investigation (PRJ-003) from the findings
+  without calling a tool, which the loop rejects. In the run before, 7B twice
+  cited D001 for PRJ-009, which has no defects (D001 belongs to PRJ-001); this
+  run it did not. These numbers move between runs, and test cases that share a
+  project and date repeat the same mistake, so read them as a range. An earlier
+  version of the check was too strict: it accepted an ID only if a tool in the
+  loop had returned it, so causes citing D001, D007, D014 or D015 straight from
+  the rules' findings were dropped although they were the labelled causes, as
+  were causes that listed the project ID next to real evidence. IDs in the
+  findings the agent is given now count as seen (code retrieved those records),
+  and the project ID is stripped rather than fatal. A wrong figure attached to a
+  real ID (e.g. "slips 145 days" for a task that is 145 days *ahead*) is not
+  caught. That is the next check to add.
+- **The forecast finding reaches the explanation and the investigation.** On
+  PRJ-001 the forecast names T008 (interior fit-out, not started) as a driver of
+  the end date. The explanation guard requires every driver to be cited, so 3B's
+  first draft was sent back once for leaving out T008; Sonnet and 7B cited it
+  first time and their investigations include a cause on T008. 7B's cause is
+  shallow ("high probability of delay and lack of start"): naming the task is
+  easy, explaining why it is risky needs the history and dependency checks the
+  prompt asks for.
+- **The strong model adds most in the bounded role.** In the hybrid pipeline
+  Sonnet proposes more grounded root causes than the small models (38 vs
+  18–26), none dropped, at 19 s per project. In the autonomous role the same
+  model missed an alert and invented a weather check.
+- **80% is the ceiling of this label set, not of the rules.** Two pairs of cases
+  label the same project and date both "alert" and "don't alert", so no system
+  can score above 90%. The other two misses are PRJ-005, which the rules grade
+  MEDIUM (gap 22%, own overrun forecast 147 days vs a weather-adjusted P90 of 0) and the label
+  grades LOW. Severity is never more than one level off.
 
 ---
 
 ## Key Design Decisions
 
-**Why 5 separate tools instead of 1?**
-Single-responsibility + let the agent decide call order. A `do_everything()` tool is a script, not an agent.
+**Why is grading a workflow and root-cause analysis an agent?**
+Grading has a fixed procedure and a fixed rubric, so it runs as code: reproducible, unit-tested, and it can't forget to alert. Root-cause analysis has no fixed path (what to check next depends on the last result), so it is a ReAct loop over single-purpose read-only tools, constrained by grounding checks.
 
 **Why Open-Meteo instead of OpenWeather?**
 Free with no API key required, sufficient accuracy for 7-day construction risk window.
@@ -344,6 +758,7 @@ packages/core-tools/src/core_tools/
 ├── schema.py          # Tables, FKs, CHECK constraints, indexes
 ├── migrations/        # Alembic env + versions/
 ├── data_layer.py      # Parameterised SQL queries → plain dicts
+├── llm.py             # Provider layer (Claude / Ollama), tool-call validation, shared tool-use loop
 ├── seed.py            # Load sample CSV/JSON dataset
 ├── dbcli.py           # construction-db CLI (init / upgrade / seed / reset)
 ├── dependencies.py    # get_task_dependencies (cascade risk)

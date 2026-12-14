@@ -26,6 +26,11 @@ def _bool(v: str) -> bool:
     return v.strip().lower() == "true"
 
 
+_HISTORY = {
+    "avg_delay_days": int, "delay_frequency_pct": float, "sample_size": int,
+    "p90_delay_days": int,
+}
+
 # table -> (csv file, column converters; unlisted columns are kept as str)
 _SOURCES: list[tuple[Any, str, dict[str, Callable[[str], Any]]]] = [
     (schema.projects, "projects.csv", {
@@ -44,9 +49,21 @@ _SOURCES: list[tuple[Any, str, dict[str, Callable[[str], Any]]]] = [
     (schema.compliance_records, "compliance.csv", {
         "last_checked": _d, "due_date": _d, "notes": _opt,
     }),
-    (schema.historical_delays, "historical_delays.csv", {
-        "avg_delay_days": int, "delay_frequency_pct": float, "sample_size": int,
-        "p90_delay_days": int,
+]
+
+# Reference data derived from public sources. Not project data: `init` reloads
+# it on every run so a deployed database picks up a rebuilt benchmark.
+_REFERENCE: list[tuple[Any, str, dict[str, Callable[[str], Any]]]] = [
+    # Benchmark v2, built by `import-dslib` from real project tracking data
+    # (core_tools.dslib). v1, the illustrative per-city sample, is kept in
+    # data/archive/ and is not loaded.
+    (schema.historical_delays, "historical_delays.csv", _HISTORY),
+    (schema.duration_ratio_quantiles, "duration_ratio_quantiles.csv", {
+        "quantile": int, "ratio": float, "sample_size": int, "projects": int,
+    }),
+    # Built by `import-climate` (core_tools.climate).
+    (schema.climate_rain_days, "climate_rain_days.csv", {
+        "month": int, "rain_day_prob": float, "mean_rain_days": float,
     }),
 ]
 
@@ -74,15 +91,27 @@ def is_empty(conn: Connection) -> bool:
     return conn.execute(select(func.count()).select_from(schema.projects)).scalar_one() == 0
 
 
+def seed_reference(conn: Connection, data_dir: Path = DATA_DIR) -> dict[str, int]:
+    """Replace the reference tables (benchmarks, climate). Caller's transaction."""
+    counts: dict[str, int] = {}
+    for table, _, _ in _REFERENCE:
+        conn.execute(table.delete())
+    for table, filename, converters in _REFERENCE:
+        rows = _rows(data_dir / filename, converters)
+        conn.execute(table.insert(), rows)
+        counts[table.name] = counts.get(table.name, 0) + len(rows)
+    return counts
+
+
 def seed(conn: Connection, data_dir: Path = DATA_DIR) -> dict[str, int]:
     """Replace all rows with the sample dataset. Runs inside the caller's transaction."""
     for table in reversed(schema.metadata.sorted_tables):
         conn.execute(table.delete())
-    counts = {}
+    counts = seed_reference(conn, data_dir)
     for table, filename, converters in _SOURCES:
         rows = _rows(data_dir / filename, converters)
         conn.execute(table.insert(), rows)
-        counts[table.name] = len(rows)
+        counts[table.name] = counts.get(table.name, 0) + len(rows)
     deps = _dependency_rows(data_dir / "task_dependencies.json")
     conn.execute(schema.task_dependencies.insert(), deps)
     counts["task_dependencies"] = len(deps)

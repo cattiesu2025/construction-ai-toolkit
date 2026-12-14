@@ -1,0 +1,1666 @@
+{
+  "meta": {
+    "agent_model": "ollama:qwen2.5:7b",
+    "mode": "hybrid",
+    "judge_model": "claude-cli:sonnet",
+    "as_of_date": "2024-09-30",
+    "cases": 20,
+    "commit": "4fad6c9",
+    "run_at": "2026-12-13T20:22:18+00:00"
+  },
+  "summary": {
+    "cases": 20,
+    "completed": 20,
+    "errors": 0,
+    "judged": 20,
+    "judge_correctness": 1.0,
+    "judge_specificity": 1.0,
+    "judge_actionability": 1.0,
+    "alert_decision_accuracy": 0.8,
+    "severity_exact": 0.6,
+    "severity_within_one": 1.0,
+    "avg_tool_calls": 2.85,
+    "invalid_tool_call_rate": 0.0,
+    "recovered_text_tool_calls": 0,
+    "llm_explanation_fallback_rate": 0.0,
+    "avg_explanation_attempts": 1.0,
+    "investigations": 11,
+    "investigation_grounded_rate": 1.0,
+    "root_causes_kept": 26,
+    "root_causes_dropped": 0,
+    "latency_p50_s": 78.81,
+    "latency_max_s": 128.8,
+    "agent_cost_total_usd": 0.0,
+    "agent_cost_per_case_usd": 0.0,
+    "judge_cost_total_usd": 0
+  },
+  "results": [
+    {
+      "id": "E001",
+      "project_id": "PRJ-001",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "T003",
+        "piling",
+        "967 days",
+        "critical path"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, one level below the expected CRITICAL, which is within the allowed tolerance. The output cites task IDs (T002, T003, T004, T008, D001), percentages (72% vs 100%, 65%), costs ($185k), delays and dates. It gives concrete actions with owners and timeframes. Outside the scored criteria: it covers T003, piling and the critical path but omits the expected '967 days' signal. The 151-day task delay against a 103-day project slip is not explained. The causal claims about T002 and about what drives the end date (T008 vs T003) are weakly supported."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 116.29,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T003",
+          "cause": "Concrete Piling (T003) is behind schedule due to an unexpected delay in the predecessor task, Foundation Excavation (T002), and a historical average overrun of 8 days for this task type.",
+          "evidence": [
+            "T002",
+            "D001",
+            "T003"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T004",
+          "cause": "Ground Floor Slab (T004) has not started due to the delay in Concrete Piling (T003), which is a critical path task.",
+          "evidence": [
+            "T003",
+            "T004"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T008",
+          "cause": "Interior Fit-Out (T008) is driving the forecasted project end date due to its high probability of delay and lack of start, with Concrete Piling (T003) also contributing significantly.",
+          "evidence": [
+            "T008",
+            "T003"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-001",
+            "task_id": "T001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-001"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 17273,
+        "output": 637,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-001 Harbour View Apartments: HIGH*\nHigh-risk tasks delay project; asbestos defect adds $185k cost\n\nConcrete Piling (T003) is 72% complete vs expected 100%, causing a 151-day delay and moving the end date by 103 days. Interior Fit-Out (T008) has a 65% chance of finishing late, driving the forecasted end date. D001 asbestos defect requires $185k remediation.\n\n*Root causes*\n\u2022 Concrete Piling (T003) is behind schedule due to an unexpected delay in the predecessor task, Foundation Excavation (T002), and a historical average overrun of 8 days for this task type. (evidence: T002, D001, T003; confidence high)\n\u2022 Ground Floor Slab (T004) has not started due to the delay in Concrete Piling (T003), which is a critical path task. (evidence: T003, T004; confidence high)\n\u2022 Interior Fit-Out (T008) is driving the forecasted project end date due to its high probability of delay and lack of start, with Concrete Piling (T003) also contributing significantly. (evidence: T008, T003; confidence high)\n\n*Actions*\n\u2022 Address Concrete Piling delays (Construction Manager \u00b7 within 48h)\n\u2022 Start Ground Floor Slab work (Foreman \u00b7 immediately)\n\u2022 Plan and budget for asbestos remediation D001 (Project Engineer \u00b7 within 72h)\n\u2022 Develop contingency plan for Interior Fit-Out delays (Project Manager \u00b7 within 48h)\n\n_Forecast finish 2025-11-25 vs planned 2025-08-14 (103 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E002",
+      "project_id": "PRJ-003",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "T015",
+        "tunnelling",
+        "TBM",
+        "underground"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is labelled CRITICAL, matching the expected level. The output cites task IDs (T014, T015), defect IDs (D006, D007), costs ($2,400,000 and $320,000), a 90th percentile delay of 5 days, float of 1 day and dates. It gives three concrete actions with owners and timeframes (48h, 72h, 48h), and covers the key signals T015, tunnel, TBM and rock conditions. Quality issues outside the binary scores: the footer forecasts 0 days slip, which sits uneasily with the CRITICAL rating and claimed delays. It also says the task has 'no float' while reporting free float of 1 day, and the root-cause evidence linking is muddled."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "CRITICAL",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 87.6,
+      "iterations": 8,
+      "tool_calls": 6,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T014",
+          "cause": "A critical defect (D006) requiring major scope change and significant cost ($2,400,000) delayed TBM re-routing.",
+          "evidence": [
+            "T014",
+            "D006"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T015",
+          "cause": "Historical data shows a 90th percentile delay of 5 days for similar tunneling tasks, and the task has no float (free float = 1 day), making it critical.",
+          "evidence": [
+            "T015",
+            "D007"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T014",
+            "project_id": "PRJ-003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T014"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-003"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 13389,
+        "output": 587,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-003 Melbourne Metro Station: CRITICAL*\nCritical defect D006 and high-severity defect D007 pose significant risks.\n\nD006 requires a major scope change costing $2,400,000 due to unexpected rock conditions. D007 involves segment ring deformation in tunnel section 3, estimated at $320,000 to fix. Both affect T015, critical for project timeline.\n\n*Root causes*\n\u2022 A critical defect (D006) requiring major scope change and significant cost ($2,400,000) delayed TBM re-routing. (evidence: T014, D006; confidence high)\n\u2022 Historical data shows a 90th percentile delay of 5 days for similar tunneling tasks, and the task has no float (free float = 1 day), making it critical. (evidence: T015, D007; confidence high)\n\n*Actions*\n\u2022 Review and approve scope change for D006 (Project Manager \u00b7 within 48h)\n\u2022 Develop a detailed plan to address D007 (Engineering Lead \u00b7 within 72h)\n\u2022 Update project schedule considering delays from T015 (Schedule Coordinator \u00b7 within 48h)\n\n_Forecast finish 2026-03-31 vs planned 2026-03-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E003",
+      "project_id": "PRJ-008",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T042",
+        "utility",
+        "clash",
+        "behind"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level. The output cites task and defect IDs (T042, D014, D015), percentages (45% vs 83% expected), a 155-day slip, costs ($290,000 and $95,000) and dates (2027-11-29 vs 2027-06-27, as of 2024-09-30). It gives three concrete actions with owners and timeframes (48h, 7 days, 14 days). The key signals T042, utility, clash and behind all appear. Minor weaknesses not affecting the binary scores: the first root cause is muddled, attributing the delay partly to zero float and citing D014 without explaining the link, and the actions are fairly generic."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 92.89,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T042",
+          "cause": "Utility Relocation (T042) is behind schedule due to critical path float of 0 days and a high forecast slip, which delays Track Bed Construction (blocking the project end date).",
+          "evidence": [
+            "T042",
+            "D014"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T042",
+          "cause": "Defect D014 (Underground service clash - water main not shown on survey) is a high-severity issue that has caused significant delays.",
+          "evidence": [
+            "D014"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-008"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T042"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-008",
+            "task_id": "T042"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T042"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-008"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 14611,
+        "output": 538,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-008 Gold Coast Light Rail Stage 3: HIGH*\nUtility Relocation (T042) delays critical path; high-severity defect D014 causes significant cost and schedule impact\n\nUtility Relocation (T042) is 45% complete, expected at 83%, causing a 155-day project delay. High-severity defect D014 adds $290,000 in costs and delays. Defect D015 ($95,000) further impacts the schedule.\n\n*Root causes*\n\u2022 Utility Relocation (T042) is behind schedule due to critical path float of 0 days and a high forecast slip, which delays Track Bed Construction (blocking the project end date). (evidence: T042, D014; confidence high)\n\u2022 Defect D014 (Underground service clash - water main not shown on survey) is a high-severity issue that has caused significant delays. (evidence: D014; confidence high)\n\n*Actions*\n\u2022 Address Utility Relocation (T042) to reduce forecasted 155-day delay (Civil Team Lead \u00b7 within 48h)\n\u2022 Resolve high-severity defect D014 immediately; assign $290,000 budget (Project Engineer \u00b7 within 7 days)\n\u2022 Plan and schedule replacement of unsuitable fill material for D015 (Civil Team Lead \u00b7 within 14 days)\n\n_Forecast finish 2027-11-29 vs planned 2027-06-27 (155 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E004",
+      "project_id": "PRJ-002",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "compliance",
+        "non_compliant",
+        "DA",
+        "noise"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level, and the alert surfaces the key compliance signals: BCA-DA-2024 non-compliance and the overdue noise management plan. It cites specific figures and IDs, including the 86-day slip, T010 at 15% behind, forecast and planned dates and the as-of date. Actions are concrete, with owners and timeframes (Immediate, 48h, 7 days). Caveat not affecting the scores: the T010 delay is given as 87 days in the summary but 39 days under root causes, an unexplained inconsistency. The claim that the overdue plan alone causes an 86-day delay is also not substantiated in the output."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 78.81,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "BCA-DA-2024",
+          "cause": "Non-compliance with Development Approval Conditions due to overdue Noise management plan submission delays the project by 86 days.",
+          "evidence": [
+            "BCA-DA-2024"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T010",
+          "cause": "Historical overruns in Structural Reinforcement tasks, adjusted for weather, delay the project by 39 days.",
+          "evidence": [
+            "T010"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-002",
+            "task_id": "T009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-002",
+            "task_id": "T011"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 10968,
+        "output": 495,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-002 Westfield Expansion: HIGH*\nHigh risk due to non-compliance and structural delay\n\nNon-compliance with BCA-DA-2024 (Noise management plan overdue) delays project by 86 days; Structural Reinforcement T010 is 15% behind, estimated 87-day delay.\n\n*Root causes*\n\u2022 Non-compliance with Development Approval Conditions due to overdue Noise management plan submission delays the project by 86 days. (evidence: BCA-DA-2024; confidence high)\n\u2022 Historical overruns in Structural Reinforcement tasks, adjusted for weather, delay the project by 39 days. (evidence: T010; confidence high)\n\n*Actions*\n\u2022 Submit Noise Management Plan immediately (Project Manager \u00b7 Within 48h)\n\u2022 Accelerate T010 (Structural Reinforcement) to reduce forecasted delay (Construction Lead \u00b7 Within 7 days)\n\u2022 Notify Town Planner of BCA-DA-2024 non-compliance and plan submission (Compliance Officer \u00b7 Immediate)\n\n_Forecast finish 2026-03-25 vs planned 2025-12-29 (86 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E005",
+      "project_id": "PRJ-006",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T032",
+        "demolition",
+        "design overrun",
+        "40%"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level below the expected HIGH, which the rubric accepts. Specificity: the output cites task T032, defect D012, $65,000, 40% vs 15% progress, forecast and planned finish dates of 2025-12-31, and an as-of date of 2024-09-30. Actionability: two concrete actions have owners and timeframes (budget approval within 48h, daily monitoring of T032). Caveats outside the three scored dimensions: the output misses the expected demolition and design overrun signals, and it rates the risk MEDIUM when an alert was expected. It also does not say whether an alert was sent. The claim that the slip fits within float is not backed by a float figure."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 18.0,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 799,
+        "output": 129,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-006 Perth Arena Extension: MEDIUM*\nMedium risk due to open defect requiring rework on T032\n\nDefect D012 (structural, medium) requires $65,000 in fixes; task T032 is 40% complete vs expected 15%, but forecast slip fits within float.\n\n*Actions*\n\u2022 Review and approve budget for defect fix (Project Manager \u00b7 within 48h)\n\u2022 Monitor progress of T032 closely (Site Engineer \u00b7 daily)\n\n_Forecast finish 2025-12-31 vs planned 2025-12-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E006",
+      "project_id": "PRJ-010",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T052",
+        "heritage",
+        "rot",
+        "30%"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level. The output cites task, defect and code IDs (T052, D016, D017, NCC-2022-B1), costs ($145k, $78k) and dates. It gives three concrete actions with owners and timeframes. Caveats outside these scores: the expected 30% signal is missing, although T052, heritage and rot appear. The claims that T052 is delayed and float was consumed sit uneasily with the 0-day slip forecast, which the output does not explain."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 92.78,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T052",
+          "cause": "Defect D016 in timber roof trusses caused a significant delay, consuming the schedule float.",
+          "evidence": [
+            "D016",
+            "T052"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "NCC-2022-B1",
+          "cause": "Non-compliance with NCC-2022-B1 Structural Provisions due to the discovered rot in trusses, requiring a revised structural certificate.",
+          "evidence": [
+            "NCC-2022-B1"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-010",
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-010"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 14825,
+        "output": 487,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-010 Fremantle Heritage Restore: HIGH*\nHigh-severity defects and non-compliance threaten project timeline and budget\n\nCritical path task T052 is delayed due to high-severity defect D016 ($145k) and NCC-2022-B1 non-compliance, requiring a revised structural certificate. Defect D017 adds further cost ($78k).\n\n*Root causes*\n\u2022 Defect D016 in timber roof trusses caused a significant delay, consuming the schedule float. (evidence: D016, T052; confidence high)\n\u2022 Non-compliance with NCC-2022-B1 Structural Provisions due to the discovered rot in trusses, requiring a revised structural certificate. (evidence: NCC-2022-B1; confidence high)\n\n*Actions*\n\u2022 Secure funding for D016 repair. (Finance Manager \u00b7 within 48h)\n\u2022 Submit revised structural certificate by due date (2024-10-31). (Structural Engineer \u00b7 2024-10-31)\n\u2022 Plan and schedule D017 remediation. (Maintenance Lead \u00b7 within 7 days)\n\n_Forecast finish 2025-11-30 vs planned 2025-11-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E007",
+      "project_id": "PRJ-007",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "crane",
+        "WHS",
+        "non_compliant",
+        "inspection"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and the key signals (crane, WHS, non-compliant, overdue inspection) all appear. The output cites specific details: PRJ-007, WHS-NSW-2011, T036 at 92% complete and 15 days late, forecast finish 2027-02-10 against planned 2027-01-26, and an as-of date of 2024-09-30. It gives two concrete actions with owners and timeframes (crane inspection within 48h, piling acceleration within 7 days). Caveats not affecting the scores: the 2027 forecast and 2024-09-30 as-of date are far apart, and accelerating a 92%-complete task 'within 7 days' does not state a measurable completion target."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 18.02,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 831,
+        "output": 137,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-007 North Sydney Office Tower: MEDIUM*\nCrane inspection overdue and piling delay impacting project timeline\n\nThe crane is non-compliant due to an overdue inspection (WHS-NSW-2011), while piling & basement task T036 is 92% complete, 15 days late, and blocking core wall construction.\n\n*Actions*\n\u2022 Schedule immediate crane inspection (HSE Manager \u00b7 within 48h)\n\u2022 Accelerate piling & basement work (T036) (Construction Manager \u00b7 within 7 days)\n\n_Forecast finish 2027-02-10 vs planned 2027-01-26 (15 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E008",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "stormwater",
+        "defect",
+        "re-lay",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level. The output cites specific details (T020, D008, 60%, $38k, 109 days, dates), and gives three concrete actions with owners and timeframes. Quality concerns outside the three scores: of the key signals, only 'defect' appears; 'stormwater', 're-lay' and 'open' are missing, so the nature and status of the rework are unclear. The projected 109-day delay also contradicts the footer's '0 days slip', with forecast and planned finish both 2025-09-30. '40% behind schedule' may simply be inferred from 60% completion, as no planned progress is given."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 24.57,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 848,
+        "output": 186,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nDrainage & Civil Works (T020) at 60%, $38k defect (D008) requires rework\n\nDrainage & Civil Works is 40% behind schedule, with a projected delay of 109 days. A medium-severity defect (D008) adds further cost and time pressure.\n\n*Actions*\n\u2022 Schedule immediate inspection of T020 progress. (Site Engineer \u00b7 within 48h)\n\u2022 Estimate rework for D008 and update budget. (Cost Control Manager \u00b7 within 72h)\n\u2022 Develop a revised schedule to mitigate T020 delay. (Project Scheduler \u00b7 within 5 days)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E009",
+      "project_id": "PRJ-009",
+      "expected_severity": "MEDIUM",
+      "should_alert": false,
+      "key_signals": [
+        "on track",
+        "65%",
+        "remediation"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: HIGH is one level above the expected MEDIUM, which the rubric accepts. Specificity: the output cites task T046, 65% actual vs 97.8% expected progress, a 47-day delay, forecast and planned finish dates, and an as-of date. Actionability: two actions are given with owners and timeframes (48h and 72h), though they are generic. Concerns outside the three scored dimensions: an alert was sent although none was expected, and the expected 'on track' signal is missing, with the output instead reporting a serious slip. The root causes are also weak or inconsistent: a 13-day average overrun is cited alongside a smaller 7-day P90, neither explains the 47-day forecast, and site remediation is treated as a demolition task without support. The summary says the critical path is affected, but this is not substantiated."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 121.14,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T046",
+          "cause": "The actual progress of Site Remediation is significantly behind schedule, causing a forecasted delay of 47 days.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T046",
+          "cause": "Historical data shows that demolition tasks like Site Remediation typically overrun by an average of 13 days, with a P90 delay of 7 days due to weather conditions.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T046",
+          "cause": "The task has no open defects or issues, and its predecessors have no critical path dependencies.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "low"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T046",
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-009",
+            "task_id": "T046"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "project_id": "PRJ-009",
+            "task_id": "T046"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 12633,
+        "output": 860,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-009 Docklands Mixed Use: HIGH*\nSite Remediation (T046) is 65% complete vs expected 97.8%, forecasted delay of 47 days, moving project end date by 47 days.\n\nThe task is significantly behind schedule due to historical overruns and poor progress, impacting the critical path and project timeline.\n\n*Root causes*\n\u2022 The actual progress of Site Remediation is significantly behind schedule, causing a forecasted delay of 47 days. (evidence: T046; confidence high)\n\u2022 Historical data shows that demolition tasks like Site Remediation typically overrun by an average of 13 days, with a P90 delay of 7 days due to weather conditions. (evidence: T046; confidence high)\n\u2022 The task has no open defects or issues, and its predecessors have no critical path dependencies. (evidence: T046; confidence low)\n\n*Actions*\n\u2022 Accelerate Site Remediation (T046) to reduce forecasted delay (Construction Manager \u00b7 within 48h)\n\u2022 Review and adjust resource allocation for T046 (Project Engineer \u00b7 within 72h)\n\n_Forecast finish 2027-12-14 vs planned 2027-10-28 (47 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E010",
+      "project_id": "PRJ-005",
+      "expected_severity": "LOW",
+      "should_alert": false,
+      "key_signals": [
+        "78%",
+        "piling",
+        "Brisbane",
+        "on track"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level above the expected LOW, which the rubric allows. Specificity: the output cites project and task IDs (PRJ-005, T027), 78% vs 100% expected, 148 days late, a 55-day slip and dates. Actionability: it gives an action (accelerate T027), an owner and a 48h timeframe, though the action is generic. Caveats not captured by these scores: an alert was sent when none was expected, and the output frames the project as delayed and blocking the critical path, not 'on track'. The 148-day task delay, as of 2024-09-30, is also not explained against the 55-day project slip and should be verified."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 13.42,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 679,
+        "output": 119,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-005 Brisbane River Walk: MEDIUM*\nPiling & Foundation (T027) at 78%, 148 days late, blocking critical path\n\nTask T027 is 78% complete vs expected 100%; forecasted to be 148 days late. This delays the project by 55 days and blocks progress on Deck Structure.\n\n*Actions*\n\u2022 Accelerate Piling & Foundation (T027) schedule (Construction Manager \u00b7 within 48h)\n\n_Forecast finish 2025-08-24 vs planned 2025-06-30 (55 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E011",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "stormwater",
+        "defect",
+        "T020",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and raising an alert is appropriate. The output cites PRJ-004, T020, D008, 60% progress, a $38k defect, a 109-day projected delay and dates. It gives three concrete actions with owners and timeframes (48h, 72h, 5 days). Quality caveats not captured by these scores: the 109-day projected delay contradicts the footer's 0 days slip (2025-09-30 forecast and planned). '40% behind schedule' appears to be inferred from 60% completion without a stated planned progress. The expected signals 'stormwater' and 'open' defect status are not mentioned, although T020 and the defect are."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 25.84,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 848,
+        "output": 186,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nDrainage & Civil Works (T020) at 60%, $38k defect (D008) requires rework\n\nDrainage & Civil Works is 40% behind schedule, with a projected delay of 109 days. A medium-severity defect (D008) adds further cost and time pressure.\n\n*Actions*\n\u2022 Schedule immediate inspection of T020 progress. (Site Engineer \u00b7 within 48h)\n\u2022 Estimate rework for D008 and update budget. (Cost Control Manager \u00b7 within 72h)\n\u2022 Develop a revised schedule to mitigate T020 delay. (Project Scheduler \u00b7 within 5 days)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E012",
+      "project_id": "PRJ-007",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "crane",
+        "WHS",
+        "non_compliant",
+        "inspection"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity MEDIUM matches the expected level. The output cites the project ID (PRJ-007), task T036, the WHS reference (WHS-NSW-2011), 92% complete, 15 days late, and planned, forecast and as-of dates. It gives two concrete actions with owners and timeframes (crane inspection within 48h, accelerating T036 within 7 days). The key signals (crane, WHS, non-compliant, inspection) are all present."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 21.31,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 831,
+        "output": 137,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-007 North Sydney Office Tower: MEDIUM*\nCrane inspection overdue and piling delay impacting project timeline\n\nThe crane is non-compliant due to an overdue inspection (WHS-NSW-2011), while piling & basement task T036 is 92% complete, 15 days late, and blocking core wall construction.\n\n*Actions*\n\u2022 Schedule immediate crane inspection (HSE Manager \u00b7 within 48h)\n\u2022 Accelerate piling & basement work (T036) (Construction Manager \u00b7 within 7 days)\n\n_Forecast finish 2027-02-10 vs planned 2027-01-26 (15 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E013",
+      "project_id": "PRJ-005",
+      "expected_severity": "LOW",
+      "should_alert": false,
+      "key_signals": [
+        "not started",
+        "future",
+        "T028"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level above the expected LOW, which the rubric allows. Specificity: the output cites task ID T027, 78% vs 100% complete, 148 days late, a 55-day slip, and forecast, planned and as-of dates. Actionability: it recommends accelerating T027, assigned to the Construction Manager, within 48h, though the action is generic. Issues outside the three scores: an alert was sent when none should have been, and the expected signals (not started, future, T028) are missing. Deck Structure is mentioned by name only, with no task ID or status."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 18.79,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 679,
+        "output": 119,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-005 Brisbane River Walk: MEDIUM*\nPiling & Foundation (T027) at 78%, 148 days late, blocking critical path\n\nTask T027 is 78% complete vs expected 100%; forecasted to be 148 days late. This delays the project by 55 days and blocks progress on Deck Structure.\n\n*Actions*\n\u2022 Accelerate Piling & Foundation (T027) schedule (Construction Manager \u00b7 within 48h)\n\n_Forecast finish 2025-08-24 vs planned 2025-06-30 (55 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E014",
+      "project_id": "PRJ-009",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "T047",
+        "not started",
+        "T046",
+        "remediation"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: HIGH is one level above the expected MEDIUM, which the rubric allows, and an alert was produced as expected. Specificity: the output cites T046, 65% vs 97.8% progress, a 47-day delay, forecast and planned finish dates, and an as-of date. Actionability: it gives two actions with owners and timeframes (48h and 72h), though they are generic. Issues outside the scored dimensions: T047 and its not-started status are missing. The historical figures look inconsistent (average overrun of 13 days vs P90 delay of 7 days). 'Demolition tasks like Site Remediation' is a questionable comparison. The third 'root cause' (no open defects, no critical-path predecessors) is not a cause, and the summary's critical-path impact claim is not substantiated."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 128.8,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T046",
+          "cause": "The actual progress of Site Remediation is significantly behind schedule, causing a forecasted delay of 47 days.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T046",
+          "cause": "Historical data shows that demolition tasks like Site Remediation typically overrun by an average of 13 days, with a P90 delay of 7 days due to weather conditions.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T046",
+          "cause": "The task has no open defects or issues, and its predecessors have no critical path dependencies.",
+          "evidence": [
+            "T046"
+          ],
+          "confidence": "low"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T046",
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-009",
+            "task_id": "T046"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "project_id": "PRJ-009",
+            "task_id": "T046"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-009"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 12633,
+        "output": 860,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-009 Docklands Mixed Use: HIGH*\nSite Remediation (T046) is 65% complete vs expected 97.8%, forecasted delay of 47 days, moving project end date by 47 days.\n\nThe task is significantly behind schedule due to historical overruns and poor progress, impacting the critical path and project timeline.\n\n*Root causes*\n\u2022 The actual progress of Site Remediation is significantly behind schedule, causing a forecasted delay of 47 days. (evidence: T046; confidence high)\n\u2022 Historical data shows that demolition tasks like Site Remediation typically overrun by an average of 13 days, with a P90 delay of 7 days due to weather conditions. (evidence: T046; confidence high)\n\u2022 The task has no open defects or issues, and its predecessors have no critical path dependencies. (evidence: T046; confidence low)\n\n*Actions*\n\u2022 Accelerate Site Remediation (T046) to reduce forecasted delay (Construction Manager \u00b7 within 48h)\n\u2022 Review and adjust resource allocation for T046 (Project Engineer \u00b7 within 72h)\n\n_Forecast finish 2027-12-14 vs planned 2027-10-28 (47 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E015",
+      "project_id": "PRJ-002",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "compliance",
+        "non_compliant",
+        "DA",
+        "T010"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level, and the key signals (non-compliance, BCA-DA-2024, Development Approval, T010) all appear. It cites specific figures and dates (86-day slip, T010 15% behind, forecast 2026-03-25 vs planned 2025-12-29, as of 2024-09-30). Actions are concrete, with owners and timeframes (Within 48h, Within 7 days, Immediate). Quality caveat not affecting the scores: T010 delay is given as 87 days in the summary but 39 days in the root causes, an internal inconsistency."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 85.2,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "BCA-DA-2024",
+          "cause": "Non-compliance with Development Approval Conditions due to overdue Noise management plan submission delays the project by 86 days.",
+          "evidence": [
+            "BCA-DA-2024"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T010",
+          "cause": "Historical overruns in Structural Reinforcement tasks, adjusted for weather, delay the project by 39 days.",
+          "evidence": [
+            "T010"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-002"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-002",
+            "task_id": "T009"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-002",
+            "task_id": "T011"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 10968,
+        "output": 495,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-002 Westfield Expansion: HIGH*\nHigh risk due to non-compliance and structural delay\n\nNon-compliance with BCA-DA-2024 (Noise management plan overdue) delays project by 86 days; Structural Reinforcement T010 is 15% behind, estimated 87-day delay.\n\n*Root causes*\n\u2022 Non-compliance with Development Approval Conditions due to overdue Noise management plan submission delays the project by 86 days. (evidence: BCA-DA-2024; confidence high)\n\u2022 Historical overruns in Structural Reinforcement tasks, adjusted for weather, delay the project by 39 days. (evidence: T010; confidence high)\n\n*Actions*\n\u2022 Submit Noise Management Plan immediately (Project Manager \u00b7 Within 48h)\n\u2022 Accelerate T010 (Structural Reinforcement) to reduce forecasted delay (Construction Lead \u00b7 Within 7 days)\n\u2022 Notify Town Planner of BCA-DA-2024 non-compliance and plan submission (Compliance Officer \u00b7 Immediate)\n\n_Forecast finish 2026-03-25 vs planned 2025-12-29 (86 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E016",
+      "project_id": "PRJ-001",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "CRITICAL",
+        "concrete piling",
+        "Slack",
+        "specific actions"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH against an expected CRITICAL, which passes under the one-level-adjacent rule, although a 103-day slip arguably warrants CRITICAL. The output is specific, citing task IDs (T002, T003, T004, T008, D001), percentages (72% vs 100%, 65%), a $185k cost and forecast and planned dates. It gives concrete actions with owners and timeframes, though several are generic ('Address Concrete Piling delays') and 'start Ground Floor Slab immediately' conflicts with the stated dependency on unfinished piling. Other weaknesses not reflected in the scores: the 151-day task delay versus 103-day project slip is unexplained, and it is unclear whether Concrete Piling or Interior Fit-Out drives the end date. The piling root cause cites an unexplained predecessor delay and cites D001 as evidence without showing a link. The message is formatted like a Slack alert, but the output alone does not confirm it was sent."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 111.6,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T003",
+          "cause": "Concrete Piling (T003) is behind schedule due to an unexpected delay in the predecessor task, Foundation Excavation (T002), and a historical average overrun of 8 days for this task type.",
+          "evidence": [
+            "T002",
+            "D001",
+            "T003"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T004",
+          "cause": "Ground Floor Slab (T004) has not started due to the delay in Concrete Piling (T003), which is a critical path task.",
+          "evidence": [
+            "T003",
+            "T004"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T008",
+          "cause": "Interior Fit-Out (T008) is driving the forecasted project end date due to its high probability of delay and lack of start, with Concrete Piling (T003) also contributing significantly.",
+          "evidence": [
+            "T008",
+            "T003"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-001",
+            "task_id": "T001"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-001"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 17273,
+        "output": 637,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-001 Harbour View Apartments: HIGH*\nHigh-risk tasks delay project; asbestos defect adds $185k cost\n\nConcrete Piling (T003) is 72% complete vs expected 100%, causing a 151-day delay and moving the end date by 103 days. Interior Fit-Out (T008) has a 65% chance of finishing late, driving the forecasted end date. D001 asbestos defect requires $185k remediation.\n\n*Root causes*\n\u2022 Concrete Piling (T003) is behind schedule due to an unexpected delay in the predecessor task, Foundation Excavation (T002), and a historical average overrun of 8 days for this task type. (evidence: T002, D001, T003; confidence high)\n\u2022 Ground Floor Slab (T004) has not started due to the delay in Concrete Piling (T003), which is a critical path task. (evidence: T003, T004; confidence high)\n\u2022 Interior Fit-Out (T008) is driving the forecasted project end date due to its high probability of delay and lack of start, with Concrete Piling (T003) also contributing significantly. (evidence: T008, T003; confidence high)\n\n*Actions*\n\u2022 Address Concrete Piling delays (Construction Manager \u00b7 within 48h)\n\u2022 Start Ground Floor Slab work (Foreman \u00b7 immediately)\n\u2022 Plan and budget for asbestos remediation D001 (Project Engineer \u00b7 within 72h)\n\u2022 Develop contingency plan for Interior Fit-Out delays (Project Manager \u00b7 within 48h)\n\n_Forecast finish 2025-11-25 vs planned 2025-08-14 (103 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E017",
+      "project_id": "PRJ-003",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "TBM",
+        "$2,400,000",
+        "CRITICAL",
+        "segment ring"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is CRITICAL, matching the expected level, and the key signals appear (TBM, $2,400,000, CRITICAL, segment ring). It cites task and defect IDs (T014, T015, D006, D007), costs ($2,400,000 and $320,000), dates and float values. Actions are concrete, with owners and timeframes (48h and 72h). Quality issues not captured by these scores: the footer reports 0 days slip, which sits uneasily with the CRITICAL rating and the claimed delays. The second root cause mixes a historical percentile and a float figure with defect D007 without showing a causal link, and describes the task as having 'no float' while also stating free float is 1 day. The as-of date (2024-09-30) is well before the forecast finish and may warrant checking."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "CRITICAL",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 72.68,
+      "iterations": 8,
+      "tool_calls": 6,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T014",
+          "cause": "A critical defect (D006) requiring major scope change and significant cost ($2,400,000) delayed TBM re-routing.",
+          "evidence": [
+            "T014",
+            "D006"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "T015",
+          "cause": "Historical data shows a 90th percentile delay of 5 days for similar tunneling tasks, and the task has no float (free float = 1 day), making it critical.",
+          "evidence": [
+            "T015",
+            "D007"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T014",
+            "project_id": "PRJ-003"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T014"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-003",
+            "task_id": "T015"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-003"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 13389,
+        "output": 587,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-003 Melbourne Metro Station: CRITICAL*\nCritical defect D006 and high-severity defect D007 pose significant risks.\n\nD006 requires a major scope change costing $2,400,000 due to unexpected rock conditions. D007 involves segment ring deformation in tunnel section 3, estimated at $320,000 to fix. Both affect T015, critical for project timeline.\n\n*Root causes*\n\u2022 A critical defect (D006) requiring major scope change and significant cost ($2,400,000) delayed TBM re-routing. (evidence: T014, D006; confidence high)\n\u2022 Historical data shows a 90th percentile delay of 5 days for similar tunneling tasks, and the task has no float (free float = 1 day), making it critical. (evidence: T015, D007; confidence high)\n\n*Actions*\n\u2022 Review and approve scope change for D006 (Project Manager \u00b7 within 48h)\n\u2022 Develop a detailed plan to address D007 (Engineering Lead \u00b7 within 72h)\n\u2022 Update project schedule considering delays from T015 (Schedule Coordinator \u00b7 within 48h)\n\n_Forecast finish 2026-03-31 vs planned 2026-03-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E018",
+      "project_id": "PRJ-006",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "design overrun",
+        "cascade",
+        "root cause",
+        "T031"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level below the expected HIGH, which the rubric accepts. Specificity: the output cites T032, D012, $65,000, 40% vs 15% progress, forecast and planned dates of 2025-12-31, and an as-of date. Actionability: it gives two concrete actions with owners and timeframes (budget approval within 48h, daily monitoring). Caveats outside the three scored dimensions: it misses all the expected key signals (design overrun, cascade, root cause, T031), and the expected alert rests on a HIGH rating that the agent under-called. Its conclusion of 0 days slip within float may therefore understate the risk, so passing these scores does not mean the detection was sound."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 14.04,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 799,
+        "output": 129,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-006 Perth Arena Extension: MEDIUM*\nMedium risk due to open defect requiring rework on T032\n\nDefect D012 (structural, medium) requires $65,000 in fixes; task T032 is 40% complete vs expected 15%, but forecast slip fits within float.\n\n*Actions*\n\u2022 Review and approve budget for defect fix (Project Manager \u00b7 within 48h)\n\u2022 Monitor progress of T032 closely (Site Engineer \u00b7 daily)\n\n_Forecast finish 2025-12-31 vs planned 2025-12-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E019",
+      "project_id": "PRJ-010",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "non_compliant",
+        "NCC",
+        "structural",
+        "certificate"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, which matches the expected level. The output cites task T052, defects D016 ($145k) and D017 ($78k), NCC-2022-B1, the 2024-10-31 due date, forecast and planned finish dates and 0 days slip. It gives concrete actions with owners and timeframes (48h, 2024-10-31, 7 days). The expected signals (non-compliance, NCC, structural, certificate) all appear. Quality caveat not affecting these scores: the output says D016 caused a significant delay that consumed the float and that T052 is delayed, yet it reports 0 days slip with the forecast equal to the planned finish. This may be explained by float absorption, but it is not quantified."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 89.27,
+      "iterations": 7,
+      "tool_calls": 5,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": true,
+      "root_causes": [
+        {
+          "finding": "T052",
+          "cause": "Defect D016 in timber roof trusses caused a significant delay, consuming the schedule float.",
+          "evidence": [
+            "D016",
+            "T052"
+          ],
+          "confidence": "high"
+        },
+        {
+          "finding": "NCC-2022-B1",
+          "cause": "Non-compliance with NCC-2022-B1 Structural Provisions due to the discovered rot in trusses, requiring a revised structural certificate.",
+          "evidence": [
+            "NCC-2022-B1"
+          ],
+          "confidence": "high"
+        }
+      ],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [
+        {
+          "tool": "get_schedule_data",
+          "args": {
+            "project_id": "PRJ-010"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_task_dependencies",
+          "args": {
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "list_defects",
+          "args": {
+            "project_id": "PRJ-010",
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "get_history_delays",
+          "args": {
+            "task_id": "T052"
+          },
+          "ok": true
+        },
+        {
+          "tool": "check_compliance",
+          "args": {
+            "project_id": "PRJ-010"
+          },
+          "ok": true
+        }
+      ],
+      "tokens": {
+        "input": 14825,
+        "output": 487,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-010 Fremantle Heritage Restore: HIGH*\nHigh-severity defects and non-compliance threaten project timeline and budget\n\nCritical path task T052 is delayed due to high-severity defect D016 ($145k) and NCC-2022-B1 non-compliance, requiring a revised structural certificate. Defect D017 adds further cost ($78k).\n\n*Root causes*\n\u2022 Defect D016 in timber roof trusses caused a significant delay, consuming the schedule float. (evidence: D016, T052; confidence high)\n\u2022 Non-compliance with NCC-2022-B1 Structural Provisions due to the discovered rot in trusses, requiring a revised structural certificate. (evidence: NCC-2022-B1; confidence high)\n\n*Actions*\n\u2022 Secure funding for D016 repair. (Finance Manager \u00b7 within 48h)\n\u2022 Submit revised structural certificate by due date (2024-10-31). (Structural Engineer \u00b7 2024-10-31)\n\u2022 Plan and schedule D017 remediation. (Maintenance Lead \u00b7 within 7 days)\n\n_Forecast finish 2025-11-30 vs planned 2025-11-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E020",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": false,
+      "key_signals": [
+        "60%",
+        "stormwater",
+        "defect",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level. The output cites specific IDs (PRJ-004, T020, D008), figures (60%, $38k, 109 days) and dates, and gives three concrete actions with owners and timeframes. Quality issues outside these three scores: the footer reports 0 days slip (forecast 2025-09-30 equals planned), contradicting the projected 109-day delay. '40% behind schedule' appears to be derived from 60% completion, which by itself does not show schedule variance. The expected signals 'stormwater' and 'open' (defect status) are not mentioned. No alert was expected, and the text alone does not show whether one was sent."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 21.22,
+      "iterations": 1,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 1,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 848,
+        "output": 186,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nDrainage & Civil Works (T020) at 60%, $38k defect (D008) requires rework\n\nDrainage & Civil Works is 40% behind schedule, with a projected delay of 109 days. A medium-severity defect (D008) adds further cost and time pressure.\n\n*Actions*\n\u2022 Schedule immediate inspection of T020 progress. (Site Engineer \u00b7 within 48h)\n\u2022 Estimate rework for D008 and update budget. (Cost Control Manager \u00b7 within 72h)\n\u2022 Develop a revised schedule to mitigate T020 delay. (Project Scheduler \u00b7 within 5 days)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    }
+  ]
+}

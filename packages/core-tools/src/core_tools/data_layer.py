@@ -14,7 +14,8 @@ from sqlalchemy import Select, func, or_, select
 
 from core_tools import db
 from core_tools.schema import (
-    compliance_records, defects, historical_delays, projects, task_dependencies, tasks,
+    climate_rain_days, compliance_records, defects, duration_ratio_quantiles,
+    historical_delays, projects, task_dependencies, tasks,
 )
 
 
@@ -83,6 +84,15 @@ def task_edges(task_id: str) -> tuple[list[str], list[str]]:
     return [r["predecessor_id"] for r in preds], [r["successor_id"] for r in succs]
 
 
+def edges_for_project(project_id: str) -> list[tuple[str, str]]:
+    """All (predecessor, successor) edges whose successor belongs to the project."""
+    stmt = (select(task_dependencies.c.predecessor_id, task_dependencies.c.successor_id)
+            .join(tasks, tasks.c.task_id == task_dependencies.c.successor_id)
+            .where(tasks.c.project_id == project_id)
+            .order_by(task_dependencies.c.predecessor_id, task_dependencies.c.successor_id))
+    return [(r["predecessor_id"], r["successor_id"]) for r in _all(stmt)]
+
+
 # ---------------------------------------------------------------- defects
 
 def defects_for_project(project_id: str, defect_type: str | None = None) -> list[dict[str, Any]]:
@@ -137,3 +147,22 @@ def historical_delay(task_type: str, city: str | None) -> dict[str, Any] | None:
     if city is not None:
         stmt = stmt.where(historical_delays.c.city == city)
     return _one(stmt.order_by(historical_delays.c.history_id))
+
+
+# ---------------------------------------------------------------- reference data
+
+def climate_month(location: str, month: int) -> dict[str, Any] | None:
+    return _one(select(climate_rain_days).where(
+        climate_rain_days.c.location == location, climate_rain_days.c.month == month))
+
+
+def climate_months(location: str) -> list[dict[str, Any]]:
+    return _all(select(climate_rain_days).where(climate_rain_days.c.location == location)
+                .order_by(climate_rain_days.c.month))
+
+
+def ratio_quantiles(task_type: str) -> list[dict[str, Any]]:
+    """Quantiles 0..100 of actual/planned duration for a task type (empty if none)."""
+    return _all(select(duration_ratio_quantiles)
+                .where(duration_ratio_quantiles.c.task_type == task_type)
+                .order_by(duration_ratio_quantiles.c.quantile))

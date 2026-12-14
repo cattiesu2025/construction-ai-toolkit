@@ -109,3 +109,28 @@ historical_delays = Table(
     Column("p90_delay_days", Integer, nullable=False),
     Index("ix_historical_delays_task_type_city", "task_type", "city"),
 )
+
+# Reference data (rebuilt from public sources, reloaded on every `init`/`seed`).
+
+climate_rain_days = Table(
+    "climate_rain_days", metadata,
+    Column("location", String(100), primary_key=True),
+    Column("month", Integer, primary_key=True),
+    Column("country", String(2), nullable=False),
+    Column("rain_day_prob", Float, nullable=False),   # share of days with >= 1 mm
+    Column("mean_rain_days", Float, nullable=False),
+    Column("years", String(20), nullable=False),
+    CheckConstraint("month BETWEEN 1 AND 12", name="month"),
+    CheckConstraint("rain_day_prob BETWEEN 0 AND 1", name="rain_day_prob"),
+)
+
+duration_ratio_quantiles = Table(
+    "duration_ratio_quantiles", metadata,
+    Column("task_type", String(100), primary_key=True),   # 'all' = every classified activity
+    Column("quantile", Integer, primary_key=True),        # 0, 5, ..., 100
+    Column("ratio", Float, nullable=False),               # actual / planned duration
+    Column("sample_size", Integer, nullable=False),
+    Column("projects", Integer, nullable=False),
+    CheckConstraint("quantile BETWEEN 0 AND 100", name="quantile"),
+    CheckConstraint("ratio > 0", name="ratio"),
+)

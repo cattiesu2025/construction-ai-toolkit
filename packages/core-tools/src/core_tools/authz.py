@@ -40,6 +40,7 @@ ROLE_TOOLS: dict[str, frozenset[str]] = {
     "pm": frozenset({
         "get_schedule_data", "analyze_progress_gap", "get_all_defects",
         "find_defects_by_type", "check_compliance", "lookup_regulation",
+        "forecast_project",
     }),
     "worker": frozenset({"get_schedule_data", "analyze_progress_gap"}),
 }
@@ -52,6 +53,7 @@ TOOL_SCOPE: dict[str, str | None] = {
     "find_defects_by_type": "project",
     "check_compliance": "project",
     "lookup_regulation": None,
+    "forecast_project": "project",
 }
 
 

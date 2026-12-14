@@ -140,6 +140,23 @@ def build_server(
         """
         return call("analyze_progress_gap", task_id=task_id)
 
+    @server.tool()
+    def forecast_project(project_id: str, on_date: str | None = None) -> dict:
+        """Monte Carlo forecast of a project's finish date: P10/P50/P80/P90, the
+        probability of finishing by the planned date, each task's finish range
+        and criticality, and (with on_date) which tasks are likely in progress
+        that day. Durations come from real project data (DSLIB) adjusted for
+        the city's seasonal rain days.
+
+        Args:
+            project_id: The project identifier e.g. 'PRJ-001'
+            on_date: optional ISO date e.g. '2025-03-01'
+        """
+        args = {"project_id": project_id}
+        if on_date:
+            args["on_date"] = on_date
+        return call("forecast_project", **args)
+
     # ============ RESOURCES ============
 
     @server.resource("project://{project_id}")

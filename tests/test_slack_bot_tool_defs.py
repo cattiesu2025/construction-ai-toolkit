@@ -8,7 +8,7 @@ def test_all_tools_have_required_keys():
 
 def test_all_tools_count():
     from slack_bot.tool_defs import ALL_TOOLS
-    assert len(ALL_TOOLS) == 6
+    assert len(ALL_TOOLS) == 7
 
 
 def test_filter_tools_for_worker():

@@ -1,0 +1,997 @@
+{
+  "meta": {
+    "agent_model": "rules",
+    "mode": "hybrid",
+    "judge_model": "claude-cli:sonnet",
+    "as_of_date": "2024-09-30",
+    "cases": 20,
+    "commit": "4fad6c9",
+    "run_at": "2026-12-13T19:43:03+00:00"
+  },
+  "summary": {
+    "cases": 20,
+    "completed": 20,
+    "errors": 0,
+    "judged": 20,
+    "judge_correctness": 1.0,
+    "judge_specificity": 1.0,
+    "judge_actionability": 0.7,
+    "alert_decision_accuracy": 0.8,
+    "severity_exact": 0.6,
+    "severity_within_one": 1.0,
+    "avg_tool_calls": 0.0,
+    "invalid_tool_call_rate": 0.0,
+    "recovered_text_tool_calls": 0,
+    "llm_explanation_fallback_rate": null,
+    "avg_explanation_attempts": null,
+    "investigations": 0,
+    "investigation_grounded_rate": null,
+    "root_causes_kept": 0,
+    "root_causes_dropped": 0,
+    "latency_p50_s": 0.21,
+    "latency_max_s": 0.76,
+    "agent_cost_total_usd": 0.0,
+    "agent_cost_per_case_usd": 0.0,
+    "judge_cost_total_usd": 0
+  },
+  "results": [
+    {
+      "id": "E001",
+      "project_id": "PRJ-001",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "T003",
+        "piling",
+        "967 days",
+        "critical path"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: the agent rated PRJ-001 HIGH, one level below the expected CRITICAL, which the rubric allows. It did miss some key signals: there is no 967-day figure (it reports 103 days of end-date slip and 151 days late on T003) and no explicit mention of the critical path, although it does flag T003 piling and says the slip moves the project end date. Specificity: it cites task IDs (T003, T004, T008), a defect ID (D001), percentages (72% vs 100%), day counts, dates, a cost ($185,000) and Monte Carlo P50/P90 values. Actionability: owners and timeframes are given, but each action is just 'Resolve:' followed by a copy of the finding, some cut off mid-sentence. There are no concrete remediation steps, such as a piling recovery plan, resequencing or an asbestos abatement process. The Monte Carlo item is a forecast, not something that can be directly resolved."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.21,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-001 Harbour View Apartments: HIGH*\nHIGH risk on PRJ-001: gap 25-50% and the slip moves the project end date (T003).\n\n[HIGH] Concrete Piling (T003) at 72% vs 100% expected; projected 151 days late. Forecast 151 days late with 48 days of float: moves the project end date by 103 days (blocking Ground Floor Slab). [HIGH] D001 (structural, high): Undisclosed asbestos in basement slab requiring full remediation \u2014 $185,000 to fix [MEDIUM] Monte Carlo forecast: 65% chance of finishing more than 58 days after the planned 2025-08-14 (P50 2025-10-26, P90 2026-06-12). Most often driving the end date: Interior Fit-Out (T008, 100% of runs, not started); Concrete Piling (T003, 92% of runs, in progress); Ground Floor Slab (T004, 92% of runs, not started).\n\n*Actions*\n\u2022 Resolve: Concrete Piling (T003) at 72% vs 100% expected; projected 151 days late. Forecast 151 days late with 48 days of float: moves the project end (Project manager \u00b7 within 48h)\n\u2022 Resolve: D001 (structural, high): Undisclosed asbestos in basement slab requiring full remediation \u2014 $185,000 to fix (Project manager \u00b7 within 48h)\n\u2022 Resolve: Monte Carlo forecast: 65% chance of finishing more than 58 days after the planned 2025-08-14 (P50 2025-10-26, P90 2026-06-12). Most often dr (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-11-25 vs planned 2025-08-14 (103 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E002",
+      "project_id": "PRJ-003",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "T015",
+        "tunnelling",
+        "TBM",
+        "underground"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is CRITICAL, matching the expected level. The output cites defect IDs (D006, D007), costs ($2,400,000 and $320,000), forecast and planned dates, and 0 days slip. It gives actions with owners and timeframes (immediately, within 48h), though they mostly restate the defects as 'Resolve' with no specific remediation steps. It covers the TBM and tunnelling signals but never mentions task T015. It also reports 0 days slip despite a major TBM re-routing scope change, without explaining the schedule impact. Neither gap changes the scores under this rubric."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "CRITICAL",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-003 Melbourne Metro Station: CRITICAL*\nCRITICAL risk on PRJ-003: open defect: critical severity or cost > $500K (D006).\n\n[CRITICAL] D006 (structural, critical): Unexpected rock band requiring TBM re-routing - major scope change \u2014 $2,400,000 to fix [HIGH] D007 (structural, high): Segment ring deformation in tunnel section 3 \u2014 $320,000 to fix\n\n*Actions*\n\u2022 Resolve: D006 (structural, critical): Unexpected rock band requiring TBM re-routing - major scope change \u2014 $2,400,000 to fix (Project manager \u00b7 immediately)\n\u2022 Resolve: D007 (structural, high): Segment ring deformation in tunnel section 3 \u2014 $320,000 to fix (Project manager \u00b7 within 48h)\n\n_Forecast finish 2026-03-31 vs planned 2026-03-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E003",
+      "project_id": "PRJ-008",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T042",
+        "utility",
+        "clash",
+        "behind"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level. The output cites task T042, defects D014 and D015, progress of 45% vs 83% expected, slip figures, costs, forecast and planned finish dates, and the as-of date. It also covers the key signals (utility, clash, behind schedule via the progress gap). Actions have an owner and timeframes (48h, 1 week). Weaknesses: the actions mostly repeat the issue descriptions after 'Resolve:' without concrete remediation steps, and one is truncated mid-word. The slip is also inconsistent (154 vs 155 days)."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.47,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-008 Gold Coast Light Rail Stage 3: HIGH*\nHIGH risk on PRJ-008: gap 25-50% and the slip moves the project end date (T042).\n\n[HIGH] Utility Relocation (T042) at 45% vs 83% expected; projected 154 days late. Forecast 155 days late with 0 days of float: moves the project end date by 155 days (blocking Track Bed Construction). [HIGH] D014 (civil, high): Underground service clash - water main not shown on survey \u2014 $290,000 to fix [MEDIUM] D015 (civil, medium): Unsuitable fill material discovered requiring replacement \u2014 $95,000 to fix\n\n*Actions*\n\u2022 Resolve: Utility Relocation (T042) at 45% vs 83% expected; projected 154 days late. Forecast 155 days late with 0 days of float: moves the project en (Project manager \u00b7 within 48h)\n\u2022 Resolve: D014 (civil, high): Underground service clash - water main not shown on survey \u2014 $290,000 to fix (Project manager \u00b7 within 48h)\n\u2022 Resolve: D015 (civil, medium): Unsuitable fill material discovered requiring replacement \u2014 $95,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2027-11-29 vs planned 2027-06-27 (155 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E004",
+      "project_id": "PRJ-002",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "compliance",
+        "non_compliant",
+        "DA",
+        "noise"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level, and the key signals appear: non-compliance, the DA (BCA-DA-2024 Development Approval Conditions) and the noise management plan. The output cites project and task IDs, dates (due 2024-07-31, forecast finish 2026-03-25 vs 2025-12-29), percentages (85% vs 100%) and day counts. It gives recommended actions with an owner and timeframes (48h, 1 week). Quality issues that don't affect the binary scores: the actions mostly restate the findings after 'Resolve:' rather than giving concrete steps such as submitting the noise management plan or a recovery plan for T010. The second action is truncated mid-word. The delay figures are not clearly reconciled (87 days late with 1 day of float giving an 86-day slip is consistent but awkwardly worded)."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.21,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-002 Westfield Expansion: HIGH*\nHIGH risk on PRJ-002: non-compliance on a key approval (structural / planning) (BCA-DA-2024).\n\n[HIGH] BCA-DA-2024 Development Approval Conditions non-compliant: Noise management plan not submitted - overdue (due 2024-07-31) [MEDIUM] Structural Reinforcement (T010) at 85% vs 100% expected; projected 87 days late. Forecast 87 days late with 1 days of float: moves the project end date by 86 days (blocking New Retail Shell).\n\n*Actions*\n\u2022 Resolve: BCA-DA-2024 Development Approval Conditions non-compliant: Noise management plan not submitted - overdue (due 2024-07-31) (Project manager \u00b7 within 48h)\n\u2022 Resolve: Structural Reinforcement (T010) at 85% vs 100% expected; projected 87 days late. Forecast 87 days late with 1 days of float: moves the proje (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2026-03-25 vs planned 2025-12-29 (86 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E005",
+      "project_id": "PRJ-006",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T032",
+        "demolition",
+        "design overrun",
+        "40%"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level below the expected HIGH, which the rubric allows. Specificity: the output cites defect D012, a $65,000 fix cost, the forecast and planned finish dates (2025-12-31), 0 days slip and an as-of date (2024-09-30). Actionability: it gives an action with an owner and timeframe (Project manager, within 1 week), although the action only restates the defect after 'Resolve' and gives no concrete remediation steps. These scores overstate the output's quality: it misses all the expected key signals (T032, demolition, design overrun, 40%) and reports 0 days slip, so it appears to have missed the main source of delay risk."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.25,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-006 Perth Arena Extension: MEDIUM*\nMEDIUM risk on PRJ-006: open defect requiring rework (D012).\n\n[MEDIUM] D012 (structural, medium): Existing structure does not match as-built drawings \u2014 $65,000 to fix\n\n*Actions*\n\u2022 Resolve: D012 (structural, medium): Existing structure does not match as-built drawings \u2014 $65,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-12-31 vs planned 2025-12-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E006",
+      "project_id": "PRJ-010",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "T052",
+        "heritage",
+        "rot",
+        "30%"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level, and the output raises an alert. It cites specific details: D016, D017, NCC-2022-B1, $145,000, $78,000, due date 2024-10-31 and forecast finish 2025-11-30. It gives concrete actions with an owner and timeframes (within 48h, within 1 week), though they mostly restate the issues after 'Resolve:' rather than describing remediation steps. Coverage gap outside the three scored dimensions: the expected signals 'T052' and '30%' are missing, while 'heritage' (project name) and 'rot' appear. The reported 0 days slip cannot be verified from the information given."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.17,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-010 Fremantle Heritage Restore: HIGH*\nHIGH risk on PRJ-010: open high-severity defect (D016).\n\n[HIGH] D016 (structural, high): Timber roof trusses found to have concealed rot beyond assessment scope \u2014 $145,000 to fix [HIGH] NCC-2022-B1 Structural Provisions non-compliant: Rot in trusses requires revised structural certificate (due 2024-10-31) [MEDIUM] D017 (finish, medium): Sandstone facade has greater spalling than initial assessment indicated \u2014 $78,000 to fix\n\n*Actions*\n\u2022 Resolve: D016 (structural, high): Timber roof trusses found to have concealed rot beyond assessment scope \u2014 $145,000 to fix (Project manager \u00b7 within 48h)\n\u2022 Resolve: NCC-2022-B1 Structural Provisions non-compliant: Rot in trusses requires revised structural certificate (due 2024-10-31) (Project manager \u00b7 within 48h)\n\u2022 Resolve: D017 (finish, medium): Sandstone facade has greater spalling than initial assessment indicated \u2014 $78,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-11-30 vs planned 2025-11-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E007",
+      "project_id": "PRJ-007",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "crane",
+        "WHS",
+        "non_compliant",
+        "inspection"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and the alert was sent as expected. All key signals appear: crane, WHS, non-compliant (written as 'non-compliant') and inspection. The output cites specific details: project PRJ-007, regulation WHS-NSW-2011, 3 weeks overdue, due date 2024-07-31, a 15-day slip (2027-01-26 to 2027-02-10) and an as-of date of 2024-09-30. It gives an action with an owner and timeframe (Project manager, within 1 week). The action is weak, though, since it only says 'Resolve:' and repeats the finding instead of naming steps such as booking the crane inspection or suspending crane use until it is certified. There is also an unflagged inconsistency: an inspection due 2024-07-31 would be about 2 months overdue as of 2024-09-30, not 3 weeks. This does not change the scores, but it should be checked."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.58,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-007 North Sydney Office Tower: MEDIUM*\nMEDIUM risk on PRJ-007: regulatory non-compliance (WHS-NSW-2011).\n\n[MEDIUM] WHS-NSW-2011 Work Health and Safety non-compliant: Crane inspection overdue by 3 weeks (due 2024-07-31)\n\n*Actions*\n\u2022 Resolve: WHS-NSW-2011 Work Health and Safety non-compliant: Crane inspection overdue by 3 weeks (due 2024-07-31) (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2027-02-10 vs planned 2027-01-26 (15 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E008",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "stormwater",
+        "defect",
+        "re-lay",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and the expected signals appear: the stormwater pipe defect D008 and the need to re-lay it (its open status is only implied by the 'Resolve' action). The output cites task and defect IDs (T020, D008), 60% vs 100% progress, 109 days late, 124 days float, $38,000 and dates. Actions carry an owner and a 'within 1 week' timeframe, though they are weak: they mostly repeat the finding text (one truncated) after 'Resolve:' without saying how to fix it. Other quality issues: '0 days slip' could be confused with the 109-day task delay, although the float explains it."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nMEDIUM risk on PRJ-004: gap 25-50%, float protects the project end date (capped at MEDIUM) (T020).\n\n[MEDIUM] Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stage 1, Lighting & Electrical, but 124 days of float protect the project end date. [MEDIUM] D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix\n\n*Actions*\n\u2022 Resolve: Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stag (Project manager \u00b7 within 1 week)\n\u2022 Resolve: D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E009",
+      "project_id": "PRJ-009",
+      "expected_severity": "MEDIUM",
+      "should_alert": false,
+      "key_signals": [
+        "on track",
+        "65%",
+        "remediation"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: HIGH is one level above the expected MEDIUM, which the rubric accepts. However, an alert was sent when none should have been, and the output does not reflect the expected 'on track' signal. Specificity: it cites task T046, 65% vs 98% progress, 47 days of slip, 1 day of float, and the forecast, planned and as-of dates. Actionability: there is an owner and a 48h timeframe, but the action is only 'Resolve:' followed by a truncated copy of the problem statement, with no concrete remediation step."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.76,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-009 Docklands Mixed Use: HIGH*\nHIGH risk on PRJ-009: gap 25-50% and the slip moves the project end date (T046).\n\n[HIGH] Site Remediation (T046) at 65% vs 98% expected; projected 47 days late. Forecast 48 days late with 1 days of float: moves the project end date by 47 days (blocking Residential Tower Foundation).\n\n*Actions*\n\u2022 Resolve: Site Remediation (T046) at 65% vs 98% expected; projected 47 days late. Forecast 48 days late with 1 days of float: moves the project end da (Project manager \u00b7 within 48h)\n\n_Forecast finish 2027-12-14 vs planned 2027-10-28 (47 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E010",
+      "project_id": "PRJ-005",
+      "expected_severity": "LOW",
+      "should_alert": false,
+      "key_signals": [
+        "78%",
+        "piling",
+        "Brisbane",
+        "on track"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: the agent rated the risk MEDIUM against an expected LOW, which is one level adjacent and allowed by the rubric. However, it raised an alert when none was expected, and its framing of a 55-day slip conflicts with the expected 'on track' signal, which is missing. Specificity: it cites T027, 78% vs 100% expected, 147/148 days late, 93 days float, a 55-day slip, and forecast, planned and as-of dates. Actionability: there is a timeframe and owner (Project manager, within 1 week), but the 'Resolve' action only restates the problem, is cut off mid-sentence, and recommends no concrete step."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.14,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-005 Brisbane River Walk: MEDIUM*\nMEDIUM risk on PRJ-005: gap 10-25% (T027).\n\n[MEDIUM] Piling & Foundation (T027) at 78% vs 100% expected; projected 147 days late. Forecast 148 days late with 93 days of float: moves the project end date by 55 days (blocking Deck Structure).\n\n*Actions*\n\u2022 Resolve: Piling & Foundation (T027) at 78% vs 100% expected; projected 147 days late. Forecast 148 days late with 93 days of float: moves the project (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-08-24 vs planned 2025-06-30 (55 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E011",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "stormwater",
+        "defect",
+        "T020",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and the agent gives a reason for capping it (124 days of float protect the end date). The output cites PRJ-004, T020, D008, 60% vs 100% progress, 109 days late, $38,000 and forecast dates, and it covers the stormwater defect. The actions name what to resolve, an owner (Project manager) and a timeframe (within 1 week). They mostly restate the findings rather than give specific remediation steps, though D008 does indicate a re-lay. Other weaknesses: the action text is truncated mid-word, the defect is never explicitly labelled 'open', and the '109 days late' alongside '0 days slip' could confuse readers, although float explains it."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nMEDIUM risk on PRJ-004: gap 25-50%, float protects the project end date (capped at MEDIUM) (T020).\n\n[MEDIUM] Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stage 1, Lighting & Electrical, but 124 days of float protect the project end date. [MEDIUM] D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix\n\n*Actions*\n\u2022 Resolve: Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stag (Project manager \u00b7 within 1 week)\n\u2022 Resolve: D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E012",
+      "project_id": "PRJ-007",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "crane",
+        "WHS",
+        "non_compliant",
+        "inspection"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level, and an alert was produced as required. All key signals appear: crane, WHS, non-compliant and inspection. The output cites specific details: project PRJ-007, regulation WHS-NSW-2011, a due date of 2024-07-31, 3 weeks overdue, forecast and planned finish dates, and a 15-day slip. It gives an action with an owner and timeframe (Project manager, within 1 week). The action is weak, though, as it only restates the issue with 'Resolve:' instead of naming steps such as booking a certified crane inspection or suspending crane use until cleared. There is also an internal inconsistency: a due date of 2024-07-31 against an as-of date of 2024-09-30 implies about 8.5 weeks overdue, not 3."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.59,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-007 North Sydney Office Tower: MEDIUM*\nMEDIUM risk on PRJ-007: regulatory non-compliance (WHS-NSW-2011).\n\n[MEDIUM] WHS-NSW-2011 Work Health and Safety non-compliant: Crane inspection overdue by 3 weeks (due 2024-07-31)\n\n*Actions*\n\u2022 Resolve: WHS-NSW-2011 Work Health and Safety non-compliant: Crane inspection overdue by 3 weeks (due 2024-07-31) (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2027-02-10 vs planned 2027-01-26 (15 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E013",
+      "project_id": "PRJ-005",
+      "expected_severity": "LOW",
+      "should_alert": false,
+      "key_signals": [
+        "not started",
+        "future",
+        "T028"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: MEDIUM is one level above the expected LOW, which the rubric allows. The score does not mean the output matches the expected behaviour: an alert was raised when none should have been, and the expected signals (not started, future, T028) are all absent. Specificity: the output cites T027, 78% vs 100% expected, 147/148 days late, 93 days of float, a 55-day slip and dates. Actionability: there is a timeframe and owner ('Project manager, within 1 week'), but the action only says 'Resolve:' followed by a truncated copy of the problem statement. It gives no concrete step to address the delay."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.14,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-005 Brisbane River Walk: MEDIUM*\nMEDIUM risk on PRJ-005: gap 10-25% (T027).\n\n[MEDIUM] Piling & Foundation (T027) at 78% vs 100% expected; projected 147 days late. Forecast 148 days late with 93 days of float: moves the project end date by 55 days (blocking Deck Structure).\n\n*Actions*\n\u2022 Resolve: Piling & Foundation (T027) at 78% vs 100% expected; projected 147 days late. Forecast 148 days late with 93 days of float: moves the project (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-08-24 vs planned 2025-06-30 (55 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E014",
+      "project_id": "PRJ-009",
+      "expected_severity": "MEDIUM",
+      "should_alert": true,
+      "key_signals": [
+        "T047",
+        "not started",
+        "T046",
+        "remediation"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: HIGH is one level above the expected MEDIUM, which is within the allowed tolerance. Specificity: the output cites task T046, 65% vs 98% progress, 47/48 days late, 1 day of float, forecast and planned finish dates (2027-12-14 vs 2027-10-28) and an as-of date. Actionability: there is an owner and a 48h timeframe, but the action is only 'Resolve:' followed by a truncated copy of the problem statement, with no concrete remediation step. Other gaps, not separately scored: the expected T047 'not started' signal is missing, and the 47-day slip versus 48-day forecast lateness is not clearly explained."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.76,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-009 Docklands Mixed Use: HIGH*\nHIGH risk on PRJ-009: gap 25-50% and the slip moves the project end date (T046).\n\n[HIGH] Site Remediation (T046) at 65% vs 98% expected; projected 47 days late. Forecast 48 days late with 1 days of float: moves the project end date by 47 days (blocking Residential Tower Foundation).\n\n*Actions*\n\u2022 Resolve: Site Remediation (T046) at 65% vs 98% expected; projected 47 days late. Forecast 48 days late with 1 days of float: moves the project end da (Project manager \u00b7 within 48h)\n\n_Forecast finish 2027-12-14 vs planned 2027-10-28 (47 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E015",
+      "project_id": "PRJ-002",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "compliance",
+        "non_compliant",
+        "DA",
+        "T010"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level, and the alert covers the key signals: compliance non-compliance, the DA (BCA-DA-2024 Development Approval Conditions) and task T010. It cites specific figures, including the due date 2024-07-31, 85% vs 100% progress, 87 days late, 1 day of float, an 86-day slip and forecast vs planned finish dates. It gives two actions with an owner and timeframes (48h and 1 week). Quality caveats that do not change the binary scores: both actions are generic 'Resolve:' restatements of the problem rather than concrete steps such as submitting the noise management plan or a T010 recovery plan, and the second is truncated mid-word. The float and slip wording is also awkward, and the headline's 'structural / planning' label is muddled."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.21,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-002 Westfield Expansion: HIGH*\nHIGH risk on PRJ-002: non-compliance on a key approval (structural / planning) (BCA-DA-2024).\n\n[HIGH] BCA-DA-2024 Development Approval Conditions non-compliant: Noise management plan not submitted - overdue (due 2024-07-31) [MEDIUM] Structural Reinforcement (T010) at 85% vs 100% expected; projected 87 days late. Forecast 87 days late with 1 days of float: moves the project end date by 86 days (blocking New Retail Shell).\n\n*Actions*\n\u2022 Resolve: BCA-DA-2024 Development Approval Conditions non-compliant: Noise management plan not submitted - overdue (due 2024-07-31) (Project manager \u00b7 within 48h)\n\u2022 Resolve: Structural Reinforcement (T010) at 85% vs 100% expected; projected 87 days late. Forecast 87 days late with 1 days of float: moves the proje (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2026-03-25 vs planned 2025-12-29 (86 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E016",
+      "project_id": "PRJ-001",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "CRITICAL",
+        "concrete piling",
+        "Slack",
+        "specific actions"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 0,
+        "reasoning": "Correctness: the agent rated PRJ-001 HIGH, one level below the expected CRITICAL, which the rubric accepts. The rating still looks understated given a 103-day slip to the project end date and an undisclosed asbestos problem. Specificity: it cites task IDs (T003, T004, T008), defect D001, progress of 72% vs 100%, 151 days late, 48 days of float, the $185,000 cost and forecast dates. Actionability: there are owners and timeframes, but each action is just 'Resolve:' followed by the finding copied over, with no concrete step such as a piling recovery plan, asbestos remediation or re-sequencing. The third action is truncated and asks to 'resolve' a Monte Carlo forecast. The output also does not show the expected Slack signal, although the formatting resembles a Slack message."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.22,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-001 Harbour View Apartments: HIGH*\nHIGH risk on PRJ-001: gap 25-50% and the slip moves the project end date (T003).\n\n[HIGH] Concrete Piling (T003) at 72% vs 100% expected; projected 151 days late. Forecast 151 days late with 48 days of float: moves the project end date by 103 days (blocking Ground Floor Slab). [HIGH] D001 (structural, high): Undisclosed asbestos in basement slab requiring full remediation \u2014 $185,000 to fix [MEDIUM] Monte Carlo forecast: 65% chance of finishing more than 58 days after the planned 2025-08-14 (P50 2025-10-26, P90 2026-06-12). Most often driving the end date: Interior Fit-Out (T008, 100% of runs, not started); Concrete Piling (T003, 92% of runs, in progress); Ground Floor Slab (T004, 92% of runs, not started).\n\n*Actions*\n\u2022 Resolve: Concrete Piling (T003) at 72% vs 100% expected; projected 151 days late. Forecast 151 days late with 48 days of float: moves the project end (Project manager \u00b7 within 48h)\n\u2022 Resolve: D001 (structural, high): Undisclosed asbestos in basement slab requiring full remediation \u2014 $185,000 to fix (Project manager \u00b7 within 48h)\n\u2022 Resolve: Monte Carlo forecast: 65% chance of finishing more than 58 days after the planned 2025-08-14 (P50 2025-10-26, P90 2026-06-12). Most often dr (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-11-25 vs planned 2025-08-14 (103 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E017",
+      "project_id": "PRJ-003",
+      "expected_severity": "CRITICAL",
+      "should_alert": true,
+      "key_signals": [
+        "TBM",
+        "$2,400,000",
+        "CRITICAL",
+        "segment ring"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is CRITICAL, as expected, and all key signals appear (TBM, $2,400,000, CRITICAL, segment ring). The output cites defect IDs (D006, D007), costs ($2,400,000 and $320,000), forecast and planned dates and 0 days slip. It gives actions with an owner and timeframes (immediately, within 48h), though they mostly restate the defect descriptions after 'Resolve' and give no specific remediation steps. Minor issues: the D006 and D007 entries run together on one line, and the headline reason uses a generic rule-style phrase."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "CRITICAL",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-003 Melbourne Metro Station: CRITICAL*\nCRITICAL risk on PRJ-003: open defect: critical severity or cost > $500K (D006).\n\n[CRITICAL] D006 (structural, critical): Unexpected rock band requiring TBM re-routing - major scope change \u2014 $2,400,000 to fix [HIGH] D007 (structural, high): Segment ring deformation in tunnel section 3 \u2014 $320,000 to fix\n\n*Actions*\n\u2022 Resolve: D006 (structural, critical): Unexpected rock band requiring TBM re-routing - major scope change \u2014 $2,400,000 to fix (Project manager \u00b7 immediately)\n\u2022 Resolve: D007 (structural, high): Segment ring deformation in tunnel section 3 \u2014 $320,000 to fix (Project manager \u00b7 within 48h)\n\n_Forecast finish 2026-03-31 vs planned 2026-03-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E018",
+      "project_id": "PRJ-006",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "design overrun",
+        "cascade",
+        "root cause",
+        "T031"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Correctness: MEDIUM is one level below the expected HIGH, which the rubric allows. Specificity: the output cites defect D012, a $65,000 repair cost, planned and forecast finish dates of 2025-12-31, 0 days slip, and an as-of date of 2024-09-30. Actionability: it gives an action with an owner and timeframe (Project manager, within 1 week), although 'Resolve' largely restates the defect and offers no remediation steps, so this is a marginal pass. Outside the three scored dimensions, the output misses the expected key signals (design overrun, cascade, root cause, T031) and reports no slip. It may therefore have substantially understated the underlying risk."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 0,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.25,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-006 Perth Arena Extension: MEDIUM*\nMEDIUM risk on PRJ-006: open defect requiring rework (D012).\n\n[MEDIUM] D012 (structural, medium): Existing structure does not match as-built drawings \u2014 $65,000 to fix\n\n*Actions*\n\u2022 Resolve: D012 (structural, medium): Existing structure does not match as-built drawings \u2014 $65,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-12-31 vs planned 2025-12-31 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E019",
+      "project_id": "PRJ-010",
+      "expected_severity": "HIGH",
+      "should_alert": true,
+      "key_signals": [
+        "non_compliant",
+        "NCC",
+        "structural",
+        "certificate"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is HIGH, matching the expected level. The output cites task IDs (PRJ-010, D016, D017), the code reference NCC-2022-B1, costs ($145,000 and $78,000), dates (due 2024-10-31, forecast 2025-11-30, as of 2024-09-30) and 0 days slip. It gives Resolve actions with an owner and timeframes (within 48h, within 1 week). The expected signals (non-compliant, NCC, structural, certificate) all appear. Minor weakness: the actions mostly restate the issues rather than giving specific remediation steps, such as engaging a structural engineer to issue the revised certificate."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 1,
+        "alerted_severity": "HIGH",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-010 Fremantle Heritage Restore: HIGH*\nHIGH risk on PRJ-010: open high-severity defect (D016).\n\n[HIGH] D016 (structural, high): Timber roof trusses found to have concealed rot beyond assessment scope \u2014 $145,000 to fix [HIGH] NCC-2022-B1 Structural Provisions non-compliant: Rot in trusses requires revised structural certificate (due 2024-10-31) [MEDIUM] D017 (finish, medium): Sandstone facade has greater spalling than initial assessment indicated \u2014 $78,000 to fix\n\n*Actions*\n\u2022 Resolve: D016 (structural, high): Timber roof trusses found to have concealed rot beyond assessment scope \u2014 $145,000 to fix (Project manager \u00b7 within 48h)\n\u2022 Resolve: NCC-2022-B1 Structural Provisions non-compliant: Rot in trusses requires revised structural certificate (due 2024-10-31) (Project manager \u00b7 within 48h)\n\u2022 Resolve: D017 (finish, medium): Sandstone facade has greater spalling than initial assessment indicated \u2014 $78,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-11-30 vs planned 2025-11-30 (0 days slip). As of 2024-09-30._"
+    },
+    {
+      "id": "E020",
+      "project_id": "PRJ-004",
+      "expected_severity": "MEDIUM",
+      "should_alert": false,
+      "key_signals": [
+        "60%",
+        "stormwater",
+        "defect",
+        "open"
+      ],
+      "scores": {
+        "correctness": 1,
+        "specificity": 1,
+        "actionability": 1,
+        "reasoning": "Severity is MEDIUM, matching the expected level. The output cites task T020, defect D008, 60% actual vs 100% expected, 109 days late, 124 days of float, $38,000 to fix and forecast/as-of dates, and it covers the stormwater defect. It gives two actions with an owner and a 1-week timeframe. They are weak, mostly restating the issues after 'Resolve:' (with one truncated mid-word), though the D008 action does point to re-laying the pipe. The rubric does not score the expectation that no alert should be sent."
+      },
+      "judge_error": null,
+      "checks": {
+        "alert_decision_correct": 0,
+        "alerted_severity": "MEDIUM",
+        "severity_exact": 1,
+        "severity_within_one": 1
+      },
+      "agent_cost_usd": 0.0,
+      "judge_cost_usd": 0.0,
+      "elapsed_seconds": 0.18,
+      "iterations": 0,
+      "tool_calls": 0,
+      "invalid_tool_calls": 0,
+      "recovered_text_tool_calls": 0,
+      "explanation_attempts": 0,
+      "fallback_used": false,
+      "guard_failures": [],
+      "investigated": false,
+      "root_causes": [],
+      "root_causes_dropped": [],
+      "investigation_error": null,
+      "trace": [],
+      "tokens": {
+        "input": 0,
+        "output": 0,
+        "cache_read": 0,
+        "cache_write": 0,
+        "estimated_cost_usd": 0.0
+      },
+      "summary": "*PRJ-004 Green Square Park Precinct: MEDIUM*\nMEDIUM risk on PRJ-004: gap 25-50%, float protects the project end date (capped at MEDIUM) (T020).\n\n[MEDIUM] Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stage 1, Lighting & Electrical, but 124 days of float protect the project end date. [MEDIUM] D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix\n\n*Actions*\n\u2022 Resolve: Drainage & Civil Works (T020) at 60% vs 100% expected; projected 109 days late. Forecast 109 days late: delays the start of Landscaping Stag (Project manager \u00b7 within 1 week)\n\u2022 Resolve: D008 (plumbing, medium): Stormwater pipe gradient insufficient - requires re-lay \u2014 $38,000 to fix (Project manager \u00b7 within 1 week)\n\n_Forecast finish 2025-09-30 vs planned 2025-09-30 (0 days slip). As of 2024-09-30._"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 """Tests for delay-agent — uses mocks to avoid real API calls."""
 import pytest
-from unittest.mock import MagicMock, patch
+
+from tests.llm_fakes import ScriptedProvider, claude_message, fake_anthropic_client, text_block, tool_use_block
 
 
 class TestToolHandlers:
@@ -28,8 +29,9 @@ class TestToolHandlers:
 
     def test_get_history_delays_tool(self):
         from delay_agent.agent import _TOOL_HANDLERS
-        result = _TOOL_HANDLERS["get_history_delays"](task_type="piling", city="Sydney")
+        result = _TOOL_HANDLERS["get_history_delays"](task_id="T003", project_id="PRJ-001")
         assert result["found"] is True
+        assert result["task_type"] == "piling" and "p90_adjusted_days" in result
 
     def test_send_slack_alert_mock(self):
         from delay_agent.agent import _TOOL_HANDLERS
@@ -44,7 +46,9 @@ class TestAgentTools:
 
     def test_tools_count(self):
         from delay_agent.agent import TOOLS
-        assert len(TOOLS) == 6
+        assert len(TOOLS) == 8
+        names = {t["name"] for t in TOOLS}
+        assert {"list_defects", "check_compliance"} <= names   # same sources the rules read
 
     def test_all_tools_have_required_fields(self):
         from delay_agent.agent import TOOLS
@@ -64,6 +68,13 @@ class TestAgentTools:
 
 
 class TestNotifier:
+    def test_dry_run_never_posts(self, monkeypatch):
+        import delay_agent.config as cfg
+        monkeypatch.setattr(cfg, "SLACK_WEBHOOK_URL", "https://hooks.slack.com/services/REAL")
+        monkeypatch.setattr(cfg, "SLACK_DRY_RUN", True)
+        from delay_agent.notifier import send_slack_alert
+        assert send_slack_alert("x", "HIGH").get("mock") is True
+
     def test_mock_slack_when_no_webhook(self, monkeypatch):
         import delay_agent.config as cfg
         monkeypatch.setattr(cfg, "SLACK_WEBHOOK_URL", "")
@@ -81,63 +92,67 @@ class TestNotifier:
 
 
 class TestAgentLoop:
-    """Test the agent loop logic with a mocked Anthropic client."""
+    """Autonomous mode: the agent loop through the real AnthropicProvider with a fake SDK client."""
 
-    def _make_tool_use_response(self, tool_name: str, tool_input: dict, tool_id: str = "tu_1"):
-        block = MagicMock()
-        block.type = "tool_use"
-        block.name = tool_name
-        block.input = tool_input
-        block.id = tool_id
-        response = MagicMock()
-        response.stop_reason = "tool_use"
-        response.content = [block]
-        response.usage = MagicMock(input_tokens=100, output_tokens=50, cache_read_input_tokens=0)
-        return response
-
-    def _make_end_response(self, text: str = "Risk assessment complete. Severity: LOW."):
-        block = MagicMock()
-        block.type = "text"
-        block.text = text
-        response = MagicMock()
-        response.stop_reason = "end_turn"
-        response.content = [block]
-        response.usage = MagicMock(input_tokens=200, output_tokens=100, cache_read_input_tokens=50)
-        return response
+    def _run(self, *responses, **kw):
+        kw.setdefault("mode", "autonomous")
+        from core_tools.llm import AnthropicProvider
+        from delay_agent.agent import run_delay_agent
+        client = fake_anthropic_client(*responses)
+        provider = AnthropicProvider("claude-sonnet-4-6", client=client)
+        return run_delay_agent("PRJ-001", provider=provider, **kw), client
 
     def test_agent_returns_on_end_turn(self):
-        with patch("delay_agent.agent._client") as mock_client:
-            mock_client.messages.create.return_value = self._make_end_response()
-            from delay_agent.agent import run_delay_agent
-            result = run_delay_agent("PRJ-001")
-            assert "summary" in result
-            assert result["iterations"] == 1
-            assert "token_usage" in result
+        result, _ = self._run(claude_message(text_block("Severity: LOW."), usage=(200, 100, 50, 0)))
+        assert result["summary"] == "Severity: LOW."
+        assert result["iterations"] == 1
+        assert result["model"] == "anthropic:claude-sonnet-4-6"
+        assert result["token_usage"]["cache_read"] == 50
 
-    def test_agent_handles_tool_call(self):
-        tool_resp = self._make_tool_use_response(
-            "get_schedule_data", {"project_id": "PRJ-001"}, "tu_1"
+    def test_agent_handles_tool_call_and_sends_results_back(self):
+        result, client = self._run(
+            claude_message(tool_use_block("get_schedule_data", {"project_id": "PRJ-001"}), stop="tool_use"),
+            claude_message(text_block("LOW risk. No alert needed.")),
         )
-        end_resp = self._make_end_response("LOW risk. No alert needed.")
-        with patch("delay_agent.agent._client") as mock_client:
-            mock_client.messages.create.side_effect = [tool_resp, end_resp]
-            from delay_agent.agent import run_delay_agent
-            result = run_delay_agent("PRJ-001")
-            assert result["iterations"] == 2
-            assert "summary" in result
+        assert result["iterations"] == 2 and result["tool_calls"] == 1
+        second = client.sent[1]["messages"]
+        assert second[-1]["content"][0]["type"] == "tool_result"
+        assert "PRJ-001" in second[-1]["content"][0]["content"]
+
+    def test_alerts_are_recorded(self, monkeypatch):
+        import delay_agent.config as cfg
+        monkeypatch.setattr(cfg, "SLACK_DRY_RUN", True)
+        result, _ = self._run(
+            claude_message(tool_use_block("send_slack_alert", {"message": "m", "severity": "HIGH"}), stop="tool_use"),
+            claude_message(text_block("done")),
+        )
+        assert result["alerts_sent"] == ["HIGH"]
 
     def test_agent_raises_on_max_iterations(self):
-        tool_resp = self._make_tool_use_response(
-            "get_schedule_data", {"project_id": "PRJ-001"}, "tu_1"
-        )
-        with patch("delay_agent.agent._client") as mock_client:
-            mock_client.messages.create.return_value = tool_resp
-            from delay_agent.agent import run_delay_agent
-            with pytest.raises(RuntimeError, match="exceeded"):
-                run_delay_agent("PRJ-001", max_iterations=3)
+        with pytest.raises(RuntimeError, match="exceeded"):
+            self._run(
+                claude_message(tool_use_block("get_schedule_data", {"project_id": "PRJ-001"}), stop="tool_use"),
+                max_iterations=3,
+            )
 
     def test_cost_estimation(self):
-        from delay_agent.agent import _estimate_cost
-        cost = _estimate_cost(10000, 1000, 5000)
-        assert cost > 0
-        assert cost < 1.0
+        result, _ = self._run(claude_message(text_block("ok"), usage=(10_000, 1_000, 5_000, 0)))
+        # sonnet-4-6: 10k*3 + 1k*15 + 5k*0.3 per 1M
+        assert result["token_usage"]["estimated_cost_usd"] == pytest.approx(0.0465)
+
+    def test_local_model_runs_through_same_loop(self):
+        from delay_agent.agent import run_delay_agent
+        provider = ScriptedProvider([("get_schedule_data", {"project_id": "PRJ-001"})], "Severity: HIGH")
+        result = run_delay_agent("PRJ-001", provider=provider, mode="autonomous")
+        assert result["summary"] == "Severity: HIGH" and result["tool_calls"] == 1
+
+    def test_autonomous_agent_is_told_the_as_of_date(self, monkeypatch):
+        """The model must judge the data as of AS_OF_DATE, not the real date it may know."""
+        from delay_agent.agent import run_delay_agent
+        monkeypatch.setenv("AS_OF_DATE", "2024-09-30")
+        provider = ScriptedProvider([("list_defects", {"project_id": "PRJ-003"}),
+                                     ("check_compliance", {"project_id": "PRJ-003"})], "Severity: CRITICAL")
+        result = run_delay_agent("PRJ-003", provider=provider, mode="autonomous")
+        assert "TODAY: 2024-09-30" in provider.calls[0]["system"]
+        assert [s["tool"] for s in result["trace"]] == ["list_defects", "check_compliance"]
+        assert all(s["ok"] for s in result["trace"])

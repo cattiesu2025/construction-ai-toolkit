@@ -3,6 +3,7 @@
   construction-db upgrade         apply pending migrations
   construction-db seed            (re)load the sample dataset
   construction-db init            upgrade + seed if the database is empty
+                                  (reference tables are always reloaded)
   construction-db reset           drop everything, upgrade, seed
   construction-db current         show the applied migration revision
 """
@@ -65,7 +66,11 @@ def init(url: str | None = None) -> dict[str, int] | None:
                 cfg.attributes["connection"] = conn
                 command.upgrade(cfg, "head")
                 conn.commit()
-                counts = seed_mod.seed(conn) if seed_mod.is_empty(conn) else None
+                if seed_mod.is_empty(conn):
+                    counts = seed_mod.seed(conn)
+                else:
+                    counts = None
+                    seed_mod.seed_reference(conn)  # benchmarks may have been rebuilt
                 conn.commit()
             finally:
                 if is_pg:
@@ -99,7 +104,7 @@ def main(argv: list[str] | None = None) -> None:
         print(run_seed(url))
     elif args.command == "init":
         counts = init(url)
-        print(counts if counts else "already seeded — left data unchanged")
+        print(counts if counts else "already seeded — project data unchanged, reference tables reloaded")
     elif args.command == "reset":
         print(reset(url))
     elif args.command == "current":

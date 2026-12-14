@@ -21,7 +21,8 @@ def test_seed_counts():
                   for t in schema.metadata.sorted_tables}
     assert counts == {
         "projects": 10, "tasks": 55, "defects": 17, "compliance_records": 35,
-        "historical_delays": 45, "task_dependencies": 49,
+        "historical_delays": 13, "task_dependencies": 49,
+        "climate_rain_days": 9 * 12, "duration_ratio_quantiles": 13 * 21,
     }
 
 

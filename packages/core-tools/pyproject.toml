@@ -19,3 +19,5 @@ packages = ["src/core_tools"]
 
 [project.scripts]
 construction-db = "core_tools.dbcli:main"
+import-dslib = "core_tools.dslib:main"
+import-climate = "core_tools.climate:main"

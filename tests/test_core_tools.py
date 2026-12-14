@@ -53,7 +53,8 @@ class TestSchedule:
         assert result["task_id"] == "T003"
         assert "gap_pct" in result
         assert "delay_days_estimate" in result
-        assert result["is_critical_path"] is True
+        # computed by CPM: T003 has 48 days of float before its planned successor start
+        assert result["is_critical_path"] is False
 
     def test_analyze_gap_unknown_task(self):
         result = schedule.analyze_progress_gap("T999")
@@ -76,22 +77,40 @@ class TestHistory:
         assert result["found"] is True
         assert result["avg_delay_days"] > 0
         assert result["delay_frequency_pct"] > 0
-        assert len(result["common_causes"]) > 0
+        assert result["sample_size"] >= 20
+        assert result["source"].startswith("DSLIB")
 
     def test_unknown_type(self):
         result = history.get_history_delays("unknown_task_type")
-        assert result["found"] is False
+        assert result["found"] is True and result["pooled"] is True
+        assert result["sample_size"] > 1000  # the pooled "all activities" benchmark
+
+    def test_known_type_is_not_pooled(self):
+        assert history.get_history_delays("concrete")["pooled"] is False
+
+    def test_seasonal_weather_adjustment(self):
+        # Brisbane is wetter in Feb than in Aug; both are drier than Ghent
+        feb = history.get_history_delays("excavation", "Brisbane", start="2024-02-01", duration_days=28)
+        aug = history.get_history_delays("excavation", "Brisbane", start="2024-08-01", duration_days=28)
+        a_feb, a_aug = feb["weather_adjustment"], aug["weather_adjustment"]
+        assert a_feb["applied"] and a_aug["applied"]
+        assert a_feb["adjustment_days"] > a_aug["adjustment_days"]
+        assert aug["p90_adjusted_days"] <= feb["p90_adjusted_days"]
+
+    def test_indoor_work_not_adjusted(self):
+        r = history.get_history_delays("fitout", "Brisbane", start="2024-02-01", duration_days=28)
+        assert r["weather_adjustment"]["applied"] is False
+        assert r["p90_adjusted_days"] == r["p90_delay_days"]
 
     def test_city_fallback(self):
         result = history.get_history_delays("piling", "Darwin")
         assert result["found"] is True
 
-    def test_different_cities_have_different_data(self):
+    def test_benchmark_is_city_independent(self):
         sydney = history.get_history_delays("concrete", "Sydney")
         melbourne = history.get_history_delays("concrete", "Melbourne")
         assert sydney["found"] and melbourne["found"]
-        # Melbourne concrete has higher average delays (winter weather)
-        assert melbourne["avg_delay_days"] >= sydney["avg_delay_days"]
+        assert sydney["p90_delay_days"] == melbourne["p90_delay_days"]
 
 
 class TestCompliance:
@@ -140,3 +159,19 @@ class TestDefects:
     def test_critical_defects_exist(self):
         result = defects.get_all_for_project("PRJ-003")
         assert result["by_severity"].get("critical", 0) >= 1
+
+
+def test_benchmark_for_task_matches_risk_rules():
+    """The agents' benchmark tool must report the same P90 the risk rules grade with."""
+    from core_tools import history, risk
+    for project_id in ("PRJ-002", "PRJ-005", "PRJ-010"):
+        for f in risk.assess_project(project_id)["findings"]:
+            p90 = f["evidence"].get("historical_p90_overrun_days") if f["source"] == "schedule" else None
+            if p90 is None:
+                continue
+            assert history.benchmark_for_task(f["task_id"])["p90_adjusted_days"] == p90
+
+
+def test_benchmark_for_unknown_task():
+    from core_tools import history
+    assert "error" in history.benchmark_for_task("T999")

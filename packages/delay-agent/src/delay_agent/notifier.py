@@ -17,7 +17,7 @@ def send_slack_alert(message: str, severity: str = "MEDIUM") -> dict:
         message: The alert message content
         severity: One of LOW / MEDIUM / HIGH / CRITICAL
     """
-    if not config.SLACK_WEBHOOK_URL or config.SLACK_WEBHOOK_URL.startswith("https://hooks.slack.com/services/..."):
+    if config.SLACK_DRY_RUN or not config.SLACK_WEBHOOK_URL or config.SLACK_WEBHOOK_URL.startswith("https://hooks.slack.com/services/..."):
         print(f"[SLACK MOCK] {severity}: {message[:120]}...")
         return {"ok": True, "mock": True}
 

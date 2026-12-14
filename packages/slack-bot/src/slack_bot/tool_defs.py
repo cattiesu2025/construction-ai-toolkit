@@ -72,6 +72,18 @@ ALL_TOOLS: list[dict] = [
             "required": ["keyword"],
         },
     },
+    {
+        "name": "forecast_project",
+        "description": "Monte Carlo forecast of a project's finish date (P10/P50/P80/P90), the probability of finishing by the planned date, and, with on_date, which tasks are likely in progress that day. Based on real project data adjusted for the city's seasonal rain days.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "project_id": {"type": "string", "description": "Project ID e.g. PRJ-001"},
+                "on_date": {"type": "string", "description": "Optional ISO date e.g. 2025-03-01"},
+            },
+            "required": ["project_id"],
+        },
+    },
 ]
 
 _TOOL_INDEX: dict[str, dict] = {t["name"]: t for t in ALL_TOOLS}
