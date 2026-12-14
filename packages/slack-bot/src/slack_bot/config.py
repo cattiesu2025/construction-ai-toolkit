@@ -19,5 +19,6 @@ for _pkg in ["core-tools", "slack-bot"]:
 ANTHROPIC_API_KEY: str | None = os.getenv("ANTHROPIC_API_KEY")
 SLACK_BOT_TOKEN: str | None = os.getenv("SLACK_BOT_TOKEN")
 SLACK_APP_TOKEN: str | None = os.getenv("SLACK_APP_TOKEN")
-# Provider spec: "anthropic:claude-opus-4-7" (or bare "claude-...") or "ollama:qwen2.5:7b"
+# Provider spec: "anthropic:claude-opus-4-7" (or bare "claude-..."), "ollama:qwen2.5:7b",
+# or "claude-cli:sonnet" (local `claude` CLI on its subscription; slower, tool calls emulated)
 BOT_MODEL: str = os.getenv("BOT_MODEL", "anthropic:claude-opus-4-7")
