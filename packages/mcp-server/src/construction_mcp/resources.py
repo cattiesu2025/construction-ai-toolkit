@@ -91,3 +91,16 @@ def get_compliance_checklist(project_id: str) -> str:
             lines.append(f"  > {item['notes']}")
 
     return "\n".join(lines)
+
+
+def render_clause_markdown(clause: dict) -> str:
+    if "error" in clause:
+        return clause["error"]
+    return "\n".join([
+        f"# {clause['clause_ref']} {clause['heading']}",
+        f"*{clause['document']} — {clause['path']}*",
+        "",
+        clause["text"],
+        "",
+        f"<sub>{clause['attribution']}</sub>",
+    ])

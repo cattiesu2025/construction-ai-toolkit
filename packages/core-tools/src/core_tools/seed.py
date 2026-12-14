@@ -68,6 +68,9 @@ _REFERENCE: list[tuple[Any, str, dict[str, Callable[[str], Any]]]] = [
 ]
 
 
+REGULATION_TABLES = frozenset({"regulation_documents", "regulation_clauses", "clause_embeddings"})
+
+
 def _rows(path: Path, converters: dict[str, Callable[[str], Any]]) -> list[dict[str, Any]]:
     with path.open(newline="", encoding="utf-8") as fh:
         return [
@@ -104,9 +107,14 @@ def seed_reference(conn: Connection, data_dir: Path = DATA_DIR) -> dict[str, int
 
 
 def seed(conn: Connection, data_dir: Path = DATA_DIR) -> dict[str, int]:
-    """Replace all rows with the sample dataset. Runs inside the caller's transaction."""
+    """Replace all rows with the sample dataset. Runs inside the caller's transaction.
+
+    The regulation corpus is left alone: it is loaded (and embedded, which is slow)
+    separately by `import-regulations`, not part of the sample dataset.
+    """
     for table in reversed(schema.metadata.sorted_tables):
-        conn.execute(table.delete())
+        if table.name not in REGULATION_TABLES:
+            conn.execute(table.delete())
     counts = seed_reference(conn, data_dir)
     for table, filename, converters in _SOURCES:
         rows = _rows(data_dir / filename, converters)

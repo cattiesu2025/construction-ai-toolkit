@@ -3,7 +3,7 @@
 #   docker compose --profile slack up -d # also the Slack bot (needs SLACK_* in .env)
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16   # postgres 16 + pgvector (regulation RAG)
     environment:
       POSTGRES_USER: construction
       POSTGRES_PASSWORD: construction

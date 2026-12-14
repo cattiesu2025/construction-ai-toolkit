@@ -1,7 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine
 
-from core_tools.schema import metadata
+from core_tools.schema import include_name, metadata
 
 config = context.config
 url = config.get_main_option("sqlalchemy.url")
@@ -9,7 +9,7 @@ url = config.get_main_option("sqlalchemy.url")
 
 def run_migrations_offline() -> None:
     context.configure(url=url, target_metadata=metadata, literal_binds=True,
-                      render_as_batch=url.startswith("sqlite"))
+                      render_as_batch=url.startswith("sqlite"), include_name=include_name)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -28,7 +28,7 @@ def run_migrations_online() -> None:
 def _run(connection) -> None:
     context.configure(connection=connection, target_metadata=metadata,
                       render_as_batch=connection.dialect.name == "sqlite",
-                      compare_type=True)
+                      compare_type=True, include_name=include_name)
     with context.begin_transaction():
         context.run_migrations()
 

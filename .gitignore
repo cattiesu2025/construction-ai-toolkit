@@ -16,3 +16,9 @@ data/*.db
 
 # macOS
 .DS_Store
+
+# Web app (web/)
+node_modules/
+
+# Regulation source PDFs (download from the ABCB; not redistributed here)
+data/raw/

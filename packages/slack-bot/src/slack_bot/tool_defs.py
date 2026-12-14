@@ -90,6 +90,35 @@ ALL_TOOLS: list[dict] = [
             "required": ["project_id"],
         },
     },
+    {
+        "name": "search_regulations",
+        "description": ("Search the text of Australian work health and safety regulations (WHS Regulations "
+                        "2011, the model the states follow) for clauses relevant to a question, e.g. asbestos "
+                        "removal, falls, excavation, scaffolding licences, safe work method statements. Returns "
+                        "clauses with their clause_id, heading and text. Quote and cite clause_ids from the "
+                        "results only; if it returns no results, say the loaded regulations do not cover it."),
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "query": {"type": "string", "description": "The question in plain words"},
+                "top_k": {"type": "integer", "description": "Number of clauses, 1-10 (default 5)"},
+                "source": {"type": "string", "enum": ["WHS", "NCC"],
+                           "description": "Limit to one source (NCC only where loaded locally)"},
+            },
+            "required": ["query"],
+        },
+    },
+    {
+        "name": "get_regulation_clause",
+        "description": "Full text of one regulation clause by clause_id (e.g. WHSR2011-R291) or ref (R291).",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "clause_id": {"type": "string", "description": "clause_id or clause ref"}
+            },
+            "required": ["clause_id"],
+        },
+    },
 ]
 
 _TOOL_INDEX: dict[str, dict] = {t["name"]: t for t in ALL_TOOLS}

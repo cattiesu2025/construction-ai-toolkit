@@ -15,6 +15,12 @@ The loop is boxed in:
     Ungrounded causes are dropped, so the alert never carries a guess
   * if nothing survives, the alert goes out without a root-cause section
 
+Regulation clauses (core_tools.regulations, WHS Regulations 2011) can be searched
+and cited as supporting evidence, e.g. the asbestos-removal duties behind a
+remediation that held up a task. A clause_id counts as grounded only if a search in this loop returned it,
+and a cause citing clauses must still cite at least one project record: the code
+explains a requirement, it is never by itself why a task is late.
+
 Weather is deliberately not offered: the weather tool returns the live 7-day
 forecast, which says nothing about why a task fell behind months ago.
 """
@@ -25,7 +31,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from core_tools import compliance, data_layer, defects, dependencies, history, schedule
+from core_tools import compliance, data_layer, defects, dependencies, history, regulations, schedule
 from core_tools.llm import LLMProvider, ToolCall, Usage, run_tool_loop
 
 _ID_RE = re.compile(r"^(T\d{3}|D\d{3}|[A-Z][A-Z0-9]+(?:-[A-Z0-9]+)+)$")
@@ -48,6 +54,9 @@ Work in a Reason -> Act -> Observe loop:
 Rules:
 - Base every cause on records you retrieved with the tools. Do not guess.
 - Cite evidence by exact ID: task IDs (T003), defect IDs (D001), regulation codes.
+- When a defect or compliance item turns on a regulatory requirement (e.g. asbestos
+  removal, excavation, work at height), you may call search_regulations and cite the
+  clause_id it returns (e.g. WHSR2011-R291) next to the project record, never instead of one.
 - Do not grade severity; that is already decided.
 
 When done, reply with ONLY this JSON object:
@@ -88,6 +97,13 @@ TOOLS: list[dict] = [
      "description": "Compliance status of a project: non-compliant and in-review regulations",
      "input_schema": {"type": "object", "properties": {"project_id": {"type": "string"}},
                       "required": ["project_id"]}},
+    {"name": "search_regulations",
+     "description": "Search WHS regulation text for the requirements behind a defect or "
+                    "compliance item (asbestos, excavation, falls, ...); returns clause_ids, headings and text",
+     "input_schema": {"type": "object", "properties": {
+         "query": {"type": "string", "description": "what the requirement is about"},
+         "top_k": {"type": "integer", "description": "1-10, default 5"}},
+         "required": ["query"]}},
 ]
 
 def _task_tool(fn):
@@ -107,6 +123,7 @@ _HANDLERS = {
     "list_defects": defects.list_for_project,
     "get_history_delays": _task_tool(history.benchmark_for_task),
     "check_compliance": compliance.check_compliance,
+    "search_regulations": regulations.search_regulations,
 }
 
 
@@ -144,7 +161,8 @@ def _parse(text: str) -> tuple[list | None, str | None]:
 
 
 def ground(causes: list, known: set[str], observed: str,
-           project_id: str | None = None) -> tuple[list[dict], list[dict]]:
+           project_id: str | None = None,
+           clause_ids: set[str] = frozenset()) -> tuple[list[dict], list[dict]]:
     """Keep causes whose evidence IDs all exist in the project and were seen by the agent.
 
     "Seen" means the ID appears in ``observed``: the rules' findings the agent was
@@ -154,7 +172,12 @@ def ground(causes: list, known: set[str], observed: str,
     both are stripped. An ID-shaped entry that doesn't exist in this project or
     was never seen is a fabricated or unverified reference, and drops the whole
     cause. A cause needs at least one grounded ID.
+
+    ``clause_ids`` are building-code clauses returned by searches in this loop
+    (they are known and seen by construction). They support a cause but cannot
+    carry it alone: a cause citing only clauses is dropped.
     """
+    known = known | clause_ids
     kept, dropped = [], []
     for c in causes[:4]:
         if not isinstance(c, dict) or not str(c.get("cause", "")).strip():
@@ -164,6 +187,9 @@ def ground(causes: list, known: set[str], observed: str,
                     if _ID_RE.match(e) and e != project_id]
         if not evidence:
             dropped.append({**c, "reason": "no record ID cited"})
+            continue
+        if all(e in clause_ids for e in evidence):
+            dropped.append({**c, "reason": "cites only code clauses, no project record"})
             continue
         bad = [e for e in evidence if e not in known]
         unseen = [e for e in evidence if e not in bad and e not in observed]
@@ -180,12 +206,16 @@ def ground(causes: list, known: set[str], observed: str,
 def investigate(provider: LLMProvider, assessment: dict, max_iterations: int = 8) -> Investigation:
     project_id = assessment["project_id"]
     observations: list[str] = []
+    retrieved_clauses: set[str] = set()
 
     def execute(call: ToolCall) -> tuple[str, bool]:
         try:
-            out = json.dumps(_HANDLERS[call.name](**call.arguments), default=str)
+            result = _HANDLERS[call.name](**call.arguments)
+            out = json.dumps(result, default=str)
         except Exception as exc:  # noqa: BLE001 — surface any tool failure to the model
             return f"Error: {exc}", True
+        if call.name == "search_regulations" and isinstance(result, dict):
+            retrieved_clauses.update(r["clause_id"] for r in result.get("results", []))
         observations.append(out)
         return out, False
 
@@ -211,7 +241,8 @@ def investigate(provider: LLMProvider, assessment: dict, max_iterations: int = 8
         inv.error = err
         return inv
     inv.root_causes, inv.dropped = ground(causes, _known_ids(project_id),
-                                          "\n".join([findings_text, *observations]), project_id)
+                                          "\n".join([findings_text, *observations]), project_id,
+                                          clause_ids=retrieved_clauses)
     if not inv.root_causes:
         inv.error = "no root cause was grounded in retrieved records"
     return inv

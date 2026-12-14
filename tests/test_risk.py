@@ -391,3 +391,39 @@ class TestHybridWithInvestigation:
                         "actions": [{"action": "Book the crane inspection"}]})), mode="hybrid")
         assert result["severity"] == "MEDIUM" and not result["investigated"]
         assert result["tool_calls"] == 0
+
+
+class TestInvestigationClauses:
+    """Building-code clauses as evidence: grounded only when a search returned them."""
+
+    CLAUSE = "WHSR2011-R445"
+
+    @pytest.fixture(autouse=True)
+    def _canned_search(self, monkeypatch):
+        from delay_agent import investigate as inv_mod
+        canned = {"query": "q", "retrieval": "keyword+vector",
+                  "results": [{"clause_id": self.CLAUSE, "clause_ref": "R445", "heading": "Asbestos training"}]}
+        monkeypatch.setitem(inv_mod._HANDLERS, "search_regulations", lambda **_: canned)
+
+    def _run(self, *evidence_sets):
+        from delay_agent.investigate import investigate
+        p = ScriptedProvider(
+            [("search_regulations", {"query": "asbestos in slab structural requirements"})],
+            _causes(*({"finding": "T003", "cause": f"cause {i}", "evidence": ev}
+                      for i, ev in enumerate(evidence_sets))),
+        )
+        return investigate(p, risk.assess_project("PRJ-001"))
+
+    def test_retrieved_clause_with_project_record_is_kept(self, as_of):
+        inv = self._run(["D001", self.CLAUSE])
+        assert inv.root_causes[0]["evidence"] == ["D001", self.CLAUSE]
+
+    def test_clause_alone_is_not_a_root_cause(self, as_of):
+        inv = self._run([self.CLAUSE])
+        assert inv.root_causes == []
+        assert inv.dropped[0]["reason"] == "cites only code clauses, no project record"
+
+    def test_clause_never_returned_by_a_search_is_dropped(self, as_of):
+        inv = self._run(["D001", "WHSR2011-R291"])
+        assert inv.root_causes == []
+        assert "unknown IDs ['WHSR2011-R291']" in inv.dropped[0]["reason"]

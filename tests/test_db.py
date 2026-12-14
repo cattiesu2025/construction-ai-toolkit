@@ -11,7 +11,8 @@ from core_tools import db, dbcli, schema
 def test_migrations_match_schema_metadata():
     """Alembic head must produce exactly what core_tools.schema declares."""
     with db.get_engine().connect() as conn:
-        diff = compare_metadata(MigrationContext.configure(conn), schema.metadata)
+        ctx = MigrationContext.configure(conn, opts={"include_name": schema.include_name})
+        diff = compare_metadata(ctx, schema.metadata)
     assert diff == [], f"schema.py and migrations drifted: {diff}"
 
 
@@ -23,6 +24,8 @@ def test_seed_counts():
         "projects": 10, "tasks": 55, "defects": 17, "compliance_records": 35,
         "historical_delays": 13, "task_dependencies": 49,
         "climate_rain_days": 9 * 12, "duration_ratio_quantiles": 13 * 21,
+        # loaded separately by `import-regulations`, never by seed
+        "regulation_documents": 0, "regulation_clauses": 0, "clause_embeddings": 0,
     }
 
 

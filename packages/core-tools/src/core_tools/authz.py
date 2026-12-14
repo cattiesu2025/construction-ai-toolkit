@@ -40,9 +40,11 @@ ROLE_TOOLS: dict[str, frozenset[str]] = {
     "pm": frozenset({
         "list_projects", "get_schedule_data", "analyze_progress_gap", "get_all_defects",
         "find_defects_by_type", "check_compliance", "lookup_regulation",
-        "forecast_project",
+        "forecast_project", "search_regulations", "get_regulation_clause",
     }),
-    "worker": frozenset({"list_projects", "get_schedule_data", "analyze_progress_gap"}),
+    # Building-code text is public reference data and safety clauses matter on site.
+    "worker": frozenset({"list_projects", "get_schedule_data", "analyze_progress_gap",
+                         "search_regulations", "get_regulation_clause"}),
 }
 
 # How each tool's arguments are scoped. None = reference data, no project scope.
@@ -55,6 +57,8 @@ TOOL_SCOPE: dict[str, str | None] = {
     "check_compliance": "project",
     "lookup_regulation": None,
     "forecast_project": "project",
+    "search_regulations": None,      # public building-code text
+    "get_regulation_clause": None,
 }
 
 

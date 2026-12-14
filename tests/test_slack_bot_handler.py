@@ -21,7 +21,8 @@ def test_handle_worker_is_offered_only_worker_tools(directory):
     result, provider = _run(directory.by_id("worker1"), "Summary here.")
     assert result == "Summary here."
     call = provider.calls[0]
-    assert [t["name"] for t in call["tools"]] == ["list_projects", "get_schedule_data", "analyze_progress_gap"]
+    assert [t["name"] for t in call["tools"]] == ["list_projects", "get_schedule_data", "analyze_progress_gap",
+                                                 "search_regulations", "get_regulation_clause"]
     assert "Alpha Crew" in call["system"] and "PRJ-001" in call["system"]
 
 

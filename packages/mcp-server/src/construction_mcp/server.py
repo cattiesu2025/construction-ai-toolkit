@@ -166,7 +166,39 @@ def build_server(
             args["on_date"] = on_date
         return call("forecast_project", **args)
 
+    @server.tool()
+    def search_regulations(query: str, top_k: int = 5, source: str | None = None) -> dict:
+        """Search the text of Australian work health and safety regulations (WHS Regulations
+        2011, the model the states follow) for clauses relevant to a question, e.g. asbestos
+        removal, falls, excavation, scaffolding licences. Hybrid retrieval (keyword + vector).
+        Cite clause_ids from the results only; an empty result means the loaded regulations
+        do not cover the question.
+
+        Args:
+            query: The question in plain words
+            top_k: Number of clauses, 1-10
+            source: Optional source filter: 'WHS' (or 'NCC' where loaded locally)
+        """
+        args = {"query": query, "top_k": top_k}
+        if source:
+            args["source"] = source
+        return call("search_regulations", **args)
+
+    @server.tool()
+    def get_regulation_clause(clause_id: str) -> dict:
+        """Full text of one regulation clause.
+
+        Args:
+            clause_id: e.g. 'WHSR2011-R291', or a bare ref such as 'R291'
+        """
+        return call("get_regulation_clause", clause_id=clause_id)
+
     # ============ RESOURCES ============
+
+    @server.resource("regulation://{clause_id}")
+    def regulation_resource(clause_id: str) -> str:
+        """Full text of one regulation clause (e.g. regulation://WHSR2011-R291), with its attribution."""
+        return resources.render_clause_markdown(call("get_regulation_clause", clause_id=clause_id))
 
     @server.resource("project://{project_id}")
     def project_resource(project_id: str) -> str:

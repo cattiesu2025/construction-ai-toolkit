@@ -76,9 +76,10 @@ class TestRolePermissions:
 
     def test_allowed_tools_per_role(self, directory):
         assert directory.by_id("worker1").allowed_tools() == [
-            "list_projects", "get_schedule_data", "analyze_progress_gap"]
-        assert len(directory.by_id("pm1").allowed_tools()) == 8
-        assert len(directory.by_id("admin").allowed_tools()) == 8
+            "list_projects", "get_schedule_data", "analyze_progress_gap",
+            "search_regulations", "get_regulation_clause"]
+        assert len(directory.by_id("pm1").allowed_tools()) == 10
+        assert len(directory.by_id("admin").allowed_tools()) == 10
 
 
 class TestDataScope:
@@ -156,3 +157,12 @@ class TestGuardedCall:
             guard_project_access(directory.by_id("worker1"), "PRJ-001",
                                  required_tools=("get_schedule_data", "check_compliance"),
                                  surface="test", action="resource", target="project://PRJ-001")
+
+
+def test_regulation_search_is_reference_data_for_every_role(directory, monkeypatch):
+    """Building-code text has no project scope: workers may search it, nothing project-level leaks."""
+    from core_tools.authz import authorize
+    monkeypatch.setenv("REGULATION_EMBED_MODEL", "hash-256")
+    for user in ("worker1", "pm1", "admin"):
+        authorize(directory.by_id(user), "search_regulations", {"query": "fire doors"})
+        authorize(directory.by_id(user), "get_regulation_clause", {"clause_id": "C3D3"})

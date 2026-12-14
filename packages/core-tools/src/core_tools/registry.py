@@ -5,7 +5,7 @@ they go through core_tools.authz.guarded_call, which looks tools up here.
 """
 from typing import Any, Callable
 
-from core_tools import compliance, defects, forecast, schedule
+from core_tools import compliance, defects, forecast, regulations, schedule
 
 TOOLS: dict[str, Callable[..., Any]] = {
     "list_projects": schedule.list_projects,
@@ -16,4 +16,6 @@ TOOLS: dict[str, Callable[..., Any]] = {
     "check_compliance": compliance.check_compliance,
     "lookup_regulation": compliance.lookup_regulation,
     "forecast_project": forecast.forecast_project,
+    "search_regulations": regulations.search_regulations,
+    "get_regulation_clause": regulations.get_regulation_clause,
 }
