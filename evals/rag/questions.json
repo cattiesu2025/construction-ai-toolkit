@@ -1,0 +1,1309 @@
+{
+ "seed": 20261214,
+ "items": [
+  {
+   "type": "keyword",
+   "question": "How do we control ignition sources entering a hazardous area where there's a possibility of fire or explosion?",
+   "gold": [
+    "R355"
+   ],
+   "source_clause": "R355",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q001"
+  },
+  {
+   "type": "keyword",
+   "question": "What control measures and respiratory protection are needed for processing of a CSS to be considered controlled?",
+   "gold": [
+    "R529B"
+   ],
+   "source_clause": "R529B",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q002"
+  },
+  {
+   "type": "keyword",
+   "question": "What are our obligations for managing the risk of falling objects injuring someone on site?",
+   "gold": [
+    "R54"
+   ],
+   "source_clause": "R54",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q003"
+  },
+  {
+   "type": "keyword",
+   "question": "What extra details must a union's notice of entry include when a WHS permit holder enters over a suspected contravention?",
+   "gold": [
+    "R28"
+   ],
+   "source_clause": "R28",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q004",
+   "also_accept": [
+    "R29"
+   ],
+   "adjudication": "R29 (entry under s120) also requires particulars of the suspected contravention in the notice"
+  },
+  {
+   "type": "keyword",
+   "question": "What are our duties for general workplace facilities like layout, floors, lighting, ventilation and emergency exit?",
+   "gold": [
+    "R40"
+   ],
+   "source_clause": "R40",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q005"
+  },
+  {
+   "type": "keyword",
+   "question": "What decontamination facilities must an asbestos removalist provide, and how must items be treated before leaving the removal area?",
+   "gold": [
+    "R471"
+   ],
+   "source_clause": "R471",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q006"
+  },
+  {
+   "type": "keyword",
+   "question": "What should negotiations to determine work groups aim for so workers can easily reach their health and safety representative?",
+   "gold": [
+    "R16"
+   ],
+   "source_clause": "R16",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q007"
+  },
+  {
+   "type": "keyword",
+   "question": "How long must we keep a copy of a notice given to the regulator under Part 8A.3?",
+   "gold": [
+    "R529J"
+   ],
+   "source_clause": "R529J",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q008"
+  },
+  {
+   "type": "keyword",
+   "question": "Which high risk work licence decisions, such as suspension or refusal to renew, are reviewable, and who can apply?",
+   "gold": [
+    "R676"
+   ],
+   "source_clause": "R676",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q009"
+  },
+  {
+   "type": "keyword",
+   "question": "When must we get a safety data sheet for a hazardous chemical, and who needs access to it on site?",
+   "gold": [
+    "R344"
+   ],
+   "source_clause": "R344",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q010"
+  },
+  {
+   "type": "keyword",
+   "question": "What does a 'WHS Act' note at the foot of a regulation mean for my duty under the Act?",
+   "gold": [
+    "R9"
+   ],
+   "source_clause": "R9",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q011"
+  },
+  {
+   "type": "keyword",
+   "question": "When do we have to give a worker a copy of their health monitoring report?",
+   "gold": [
+    "R441"
+   ],
+   "source_clause": "R441",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q012",
+   "also_accept": [
+    "R412",
+    "R375"
+   ],
+   "adjudication": "same duty, identical wording, in the lead and hazardous-chemicals chapters; the question names no substance"
+  },
+  {
+   "type": "keyword",
+   "question": "What conditions can the regulator attach to an exemption, such as monitoring risks or keeping records?",
+   "gold": [
+    "R691"
+   ],
+   "source_clause": "R691",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q013"
+  },
+  {
+   "type": "keyword",
+   "question": "Who is allowed to enter the immediate area where electrical work on energised equipment is being carried out?",
+   "gold": [
+    "R159"
+   ],
+   "source_clause": "R159",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q014"
+  },
+  {
+   "type": "keyword",
+   "question": "What matters must be taken into account when negotiating work groups with workers on site?",
+   "gold": [
+    "R17"
+   ],
+   "source_clause": "R17",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q015"
+  },
+  {
+   "type": "keyword",
+   "question": "When must the regulator grant or refuse registration of a design, and how long can the decision take?",
+   "gold": [
+    "R256"
+   ],
+   "source_clause": "R256",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q016"
+  },
+  {
+   "type": "keyword",
+   "question": "Which State courts are prescribed under the definition of court in the WHS Act?",
+   "gold": [
+    "R6B"
+   ],
+   "source_clause": "R6B",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q017"
+  },
+  {
+   "type": "keyword",
+   "question": "Do we have to eliminate health and safety risks, or is minimising them so far as reasonably practicable enough?",
+   "gold": [
+    "R35"
+   ],
+   "source_clause": "R35",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q018"
+  },
+  {
+   "type": "keyword",
+   "question": "How many days' notice must we give the regulator before demolition work involving explosives, suspended-floor machinery or tall structures?",
+   "gold": [
+    "R142"
+   ],
+   "source_clause": "R142",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q019"
+  },
+  {
+   "type": "keyword",
+   "question": "What enclosure, negative pressure and air monitoring requirements apply when a licensed removalist removes friable asbestos?",
+   "gold": [
+    "R477"
+   ],
+   "source_clause": "R477",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q020"
+  },
+  {
+   "type": "keyword",
+   "question": "How long does an eligible person have to apply for internal review of a reviewable decision?",
+   "gold": [
+    "R678"
+   ],
+   "source_clause": "R678",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q021"
+  },
+  {
+   "type": "keyword",
+   "question": "What foundations and supports are required for bulk hazardous chemical containers and their associated pipe work?",
+   "gold": [
+    "R364"
+   ],
+   "source_clause": "R364",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q022"
+  },
+  {
+   "type": "keyword",
+   "question": "Who can carry out plant maintenance and inspection, and how often if there are no manufacturer's recommendations?",
+   "gold": [
+    "R213"
+   ],
+   "source_clause": "R213",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q023"
+  },
+  {
+   "type": "keyword",
+   "question": "Who is allowed access to an asbestos removal area while licensed asbestos removal work is happening?",
+   "gold": [
+    "R470"
+   ],
+   "source_clause": "R470",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q024"
+  },
+  {
+   "type": "keyword",
+   "question": "What health monitoring is required for workers exposed to crystalline silica?",
+   "gold": [
+    "SCH14"
+   ],
+   "source_clause": "SCH14",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q025"
+  },
+  {
+   "type": "keyword",
+   "question": "What details must an exemption document from the regulator state, such as conditions and duration?",
+   "gold": [
+    "R692"
+   ],
+   "source_clause": "R692",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q026"
+  },
+  {
+   "type": "keyword",
+   "question": "What details must be included on a union official's WHS entry permit?",
+   "gold": [
+    "R26"
+   ],
+   "source_clause": "R26",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q027"
+  },
+  {
+   "type": "keyword",
+   "question": "Can a passenger ride on an industrial lift truck such as a forklift?",
+   "gold": [
+    "R218"
+   ],
+   "source_clause": "R218",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q028"
+  },
+  {
+   "type": "keyword",
+   "question": "Can someone do high risk work without holding a high risk work licence for that class?",
+   "gold": [
+    "R81"
+   ],
+   "source_clause": "R81",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q029"
+  },
+  {
+   "type": "keyword",
+   "question": "What information must a WHS entry permit holder include in a written notice of entry?",
+   "gold": [
+    "R27"
+   ],
+   "source_clause": "R27",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q030"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How do I depreciate a tower crane for income tax purposes?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q031"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What daily rate of liquidated damages is typical for late completion?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q032"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How many accessible parking bays does a shopping centre need?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q033"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What concrete compressive strength is required for a pile cap?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q034"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How do I lodge a development application in Queensland?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q035"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "Do we need heritage approval to replace sandstone on a facade in Fremantle?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q036"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What energy efficiency star rating do new apartments need?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q037"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What fire resistance level do walls between apartments need?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q038"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How do subcontractors make a progress payment claim under the security of payment act?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q039"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How long must a concrete slab cure before the formwork can be stripped?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q040"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How high up the wall must a shower be waterproofed?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q041"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "How many car parking spaces does the Sydney DCP require for a retail expansion?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q042"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What minimum gradient should a stormwater pipe be laid at?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q043"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What is the award wage for a second-year carpentry apprentice?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q044"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What home warranty insurance does a builder need for residential work in NSW?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q045"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What GST rate applies to construction services?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q046"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What criteria are used to evaluate tenders for government building projects?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q047"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "Which planning permits are needed for a mixed-use development in Melbourne?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q048"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What is the minimum balustrade height for a residential balcony?",
+   "gold": [],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q049"
+  },
+  {
+   "type": "out_of_corpus",
+   "question": "What are the permitted construction noise hours under the council's development consent?",
+   "gold": [],
+   "author": "manual",
+   "split": "test",
+   "id": "Q050"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Can the safety authority knock back a worker's white ticket if they lied or left things out when asking for it?",
+   "gold": [
+    "R322"
+   ],
+   "source_clause": "R322",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q051"
+  },
+  {
+   "type": "paraphrase",
+   "question": "If blokes need to get at a machine's moving bits for cleaning or servicing, what sort of barrier or cover must we fit?",
+   "gold": [
+    "R208"
+   ],
+   "source_clause": "R208",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q052"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Can one safety evaluation cover several identical jobs on site, or must each be evaluated separately?",
+   "gold": [
+    "R12"
+   ],
+   "source_clause": "R12",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q053"
+  },
+  {
+   "type": "paraphrase",
+   "question": "As head builder, what must we control around stacking materials, removing rubbish, parking idle machines, passing traffic and power or water lines?",
+   "gold": [
+    "R315"
+   ],
+   "source_clause": "R315",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q054"
+  },
+  {
+   "type": "paraphrase",
+   "question": "What must a union official be taught before getting authority to come onto our site over safety matters?",
+   "gold": [
+    "R25"
+   ],
+   "source_clause": "R25",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q055"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How long do we need to hang on to the site's safety document after someone gets seriously hurt, and can workers see it?",
+   "gold": [
+    "R313"
+   ],
+   "source_clause": "R313",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q056",
+   "also_accept": [
+    "R303"
+   ],
+   "adjudication": "a SWMS is also a site safety document kept 2 years after a notifiable incident"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How do we protect workers below from tools or materials dropping off the scaffold when we can't rule it out completely?",
+   "gold": [
+    "R55"
+   ],
+   "source_clause": "R55",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q057"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Are there jobs where certain dangerous substances are banned outright on site, including PCBs from old electrical gear?",
+   "gold": [
+    "R382"
+   ],
+   "source_clause": "R382",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q058"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Which jobs put extra duties on the head contractor, on top of the usual building site obligations?",
+   "gold": [
+    "R307"
+   ],
+   "source_clause": "R307",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q059"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How long do we have to hang on to a dive plan and hazard assessment after the diving job finishes?",
+   "gold": [
+    "R182"
+   ],
+   "source_clause": "R182",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q060"
+  },
+  {
+   "type": "paraphrase",
+   "question": "A new bloke has an interstate white ticket for building sites; do we accept it here?",
+   "gold": [
+    "R318"
+   ],
+   "source_clause": "R318",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q061"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Before blokes go into a tank or pit, how do we clear out fumes and make sure they can breathe safely?",
+   "gold": [
+    "R71"
+   ],
+   "source_clause": "R71",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q062"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How long do we hold onto a worker's medical surveillance results, and can we show them to others without permission?",
+   "gold": [
+    "R418"
+   ],
+   "source_clause": "R418",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q063"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Where on a machine should we mount the emergency siren or flashing beacon so it actually does its job?",
+   "gold": [
+    "R212"
+   ],
+   "source_clause": "R212",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q064"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Can someone ticketed interstate to inspect and clear fibro removal jobs have that ticket accepted here?",
+   "gold": [
+    "R490"
+   ],
+   "source_clause": "R490",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q065"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How much fuel, solvent and gas bottles, including empties, are we allowed to keep on site?",
+   "gold": [
+    "R53"
+   ],
+   "source_clause": "R53",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q066"
+  },
+  {
+   "type": "paraphrase",
+   "question": "What must we do to stop someone tumbling off edges, through openings or from height, including getting up there safely?",
+   "gold": [
+    "R78"
+   ],
+   "source_clause": "R78",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q067"
+  },
+  {
+   "type": "paraphrase",
+   "question": "If a business asks to be let off the benchtop material ban, do unions and industry groups get told and have a say?",
+   "gold": [
+    "R689C"
+   ],
+   "source_clause": "R689C",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q068"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Do my blokes need an approved course before cutting engineered stone that throws off dangerous dust, and how long do we retain proof?",
+   "gold": [
+    "R529CD"
+   ],
+   "source_clause": "R529CD",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q069"
+  },
+  {
+   "type": "paraphrase",
+   "question": "How do I measure a cherry picker's arm length for ticket purposes, by how high it goes or how far out?",
+   "gold": [
+    "SCH3-1"
+   ],
+   "source_clause": "SCH3-1",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q070"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Do we have to test the air if we're unsure whether dust or fumes exceed the safe exposure limit?",
+   "gold": [
+    "R50"
+   ],
+   "source_clause": "R50",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q071"
+  },
+  {
+   "type": "paraphrase",
+   "question": "When the rules mention something like AS 1657, with or without a year, which published document do they actually mean?",
+   "gold": [
+    "R15"
+   ],
+   "source_clause": "R15",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q072"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Which cancer-causing substances are we banned from using on site, or only allowed to use for certain jobs?",
+   "gold": [
+    "SCH10"
+   ],
+   "source_clause": "SCH10",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q073"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Our job is still going a year since we told the regulator about it, so what do we need to send them?",
+   "gold": [
+    "R529I"
+   ],
+   "source_clause": "R529I",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q074"
+  },
+  {
+   "type": "paraphrase",
+   "question": "What ticket does a bloke need to put up hung or suspended scaffolds, compared with simple prefabricated ones?",
+   "gold": [
+    "SCH3"
+   ],
+   "source_clause": "SCH3",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q075"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Our blokes are cutting concrete differently from our written dust safety document; do we have to stop the job?",
+   "gold": [
+    "R529CC"
+   ],
+   "source_clause": "R529CC",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q076"
+  },
+  {
+   "type": "paraphrase",
+   "question": "Which other states' and territories' safety Acts and rules officially count as equivalents of our work safety laws?",
+   "gold": [
+    "R6A"
+   ],
+   "source_clause": "R6A",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q077"
+  },
+  {
+   "type": "paraphrase",
+   "question": "If the safety authority knocks back our request to be excused from a rule, how soon must they explain why in writing?",
+   "gold": [
+    "R696"
+   ],
+   "source_clause": "R696",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q078"
+  },
+  {
+   "type": "paraphrase",
+   "question": "If an auctioneer sells gear they never held or had any say over, do they count as having provided it?",
+   "gold": [
+    "R8"
+   ],
+   "source_clause": "R8",
+   "author": "llm:claude-cli:sonnet",
+   "split": "dev",
+   "id": "Q079"
+  },
+  {
+   "type": "paraphrase",
+   "question": "What courses must a bloke complete to get his ticket for scaffolding, rigging or driving a crane?",
+   "gold": [
+    "SCH4-1"
+   ],
+   "source_clause": "SCH4-1",
+   "author": "llm:claude-cli:sonnet",
+   "split": "test",
+   "id": "Q080"
+  },
+  {
+   "type": "ref",
+   "question": "Explain regulation 29 for a site supervisor",
+   "gold": [
+    "R29"
+   ],
+   "source_clause": "R29",
+   "author": "template",
+   "split": "dev",
+   "id": "Q081"
+  },
+  {
+   "type": "ref",
+   "question": "What does regulation 249 require?",
+   "gold": [
+    "R249"
+   ],
+   "source_clause": "R249",
+   "author": "template",
+   "split": "test",
+   "id": "Q082"
+  },
+  {
+   "type": "ref",
+   "question": "What does regulation 37 require?",
+   "gold": [
+    "R37"
+   ],
+   "source_clause": "R37",
+   "author": "template",
+   "split": "dev",
+   "id": "Q083"
+  },
+  {
+   "type": "ref",
+   "question": "Under r 312, what do I have to do?",
+   "gold": [
+    "R312"
+   ],
+   "source_clause": "R312",
+   "author": "template",
+   "split": "test",
+   "id": "Q084"
+  },
+  {
+   "type": "ref",
+   "question": "Explain regulation 296 for a site supervisor",
+   "gold": [
+    "R296"
+   ],
+   "source_clause": "R296",
+   "author": "template",
+   "split": "dev",
+   "id": "Q085"
+  },
+  {
+   "type": "ref",
+   "question": "Under r 11, what do I have to do?",
+   "gold": [
+    "R11"
+   ],
+   "source_clause": "R11",
+   "author": "template",
+   "split": "test",
+   "id": "Q086"
+  },
+  {
+   "type": "ref",
+   "question": "reg 341 obligations",
+   "gold": [
+    "R341"
+   ],
+   "source_clause": "R341",
+   "author": "template",
+   "split": "dev",
+   "id": "Q087"
+  },
+  {
+   "type": "ref",
+   "question": "Explain regulation 423 for a site supervisor",
+   "gold": [
+    "R423"
+   ],
+   "source_clause": "R423",
+   "author": "template",
+   "split": "test",
+   "id": "Q088"
+  },
+  {
+   "type": "ref",
+   "question": "reg 680 obligations",
+   "gold": [
+    "R680"
+   ],
+   "source_clause": "R680",
+   "author": "template",
+   "split": "dev",
+   "id": "Q089"
+  },
+  {
+   "type": "ref",
+   "question": "What does regulation 529CB require?",
+   "gold": [
+    "R529CB"
+   ],
+   "source_clause": "R529CB",
+   "author": "template",
+   "split": "test",
+   "id": "Q090"
+  },
+  {
+   "type": "ref",
+   "question": "reg 288C obligations",
+   "gold": [
+    "R288C"
+   ],
+   "source_clause": "R288C",
+   "author": "template",
+   "split": "dev",
+   "id": "Q091"
+  },
+  {
+   "type": "ref",
+   "question": "Under r 163, what do I have to do?",
+   "gold": [
+    "R163"
+   ],
+   "source_clause": "R163",
+   "author": "template",
+   "split": "test",
+   "id": "Q092"
+  },
+  {
+   "type": "scenario",
+   "question": "A new apprentice has never done general construction induction. Can they start on site tomorrow?",
+   "gold": [
+    "R316",
+    "R317"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q093"
+  },
+  {
+   "type": "scenario",
+   "question": "Asbestos turned up unexpectedly in the slab. How much notice must the removalist give the regulator before starting?",
+   "gold": [
+    "R466"
+   ],
+   "related_defect": "D001",
+   "author": "manual",
+   "split": "test",
+   "id": "Q094"
+  },
+  {
+   "type": "scenario",
+   "question": "The electrician wants to work on a live switchboard so the shops can keep trading during the retail expansion. Is that allowed?",
+   "gold": [
+    "R154",
+    "R157"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q095"
+  },
+  {
+   "type": "scenario",
+   "question": "Our stormwater trench will be 2 m deep next to a public footpath. Do we have to stop people wandering into it?",
+   "gold": [
+    "R306"
+   ],
+   "related_defect": "D008",
+   "author": "manual",
+   "split": "test",
+   "id": "Q096"
+  },
+  {
+   "type": "scenario",
+   "question": "A worker needs to go down into a stormwater pit to inspect the pipes. Is a permit needed?",
+   "gold": [
+    "R62",
+    "R66",
+    "R67"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q097"
+  },
+  {
+   "type": "scenario",
+   "question": "The subcontractor is not doing the work the way their SWMS says. What must happen?",
+   "gold": [
+    "R300",
+    "R302"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q098"
+  },
+  {
+   "type": "scenario",
+   "question": "Who has to check a hung scaffold before workers are allowed onto it?",
+   "gold": [
+    "R225"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q099"
+  },
+  {
+   "type": "scenario",
+   "question": "Do we need first aid kits and trained first aiders on a construction site?",
+   "gold": [
+    "R42"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q100"
+  },
+  {
+   "type": "scenario",
+   "question": "Formwork carpenters are working at level 12 next to an open slab edge. What fall protection do we have to provide?",
+   "gold": [
+    "R78",
+    "R79"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q101"
+  },
+  {
+   "type": "scenario",
+   "question": "Before we demolish part of the old structure, do we have to find out whether it contains asbestos?",
+   "gold": [
+    "R451",
+    "R452"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q102",
+   "also_accept": [
+    "R453"
+   ],
+   "adjudication": "the question does not say whether the structure is domestic premises (R453) or not (R452)"
+  },
+  {
+   "type": "scenario",
+   "question": "The excavator hit a water main that was not on the survey. What information about underground services should we have had before digging?",
+   "gold": [
+    "R304"
+   ],
+   "related_defect": "D014",
+   "author": "manual",
+   "split": "dev",
+   "id": "Q103"
+  },
+  {
+   "type": "scenario",
+   "question": "The crew is jackhammering concrete all day. What are our obligations about their hearing?",
+   "gold": [
+    "R57",
+    "R58"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q104"
+  },
+  {
+   "type": "scenario",
+   "question": "The asbestos strip-out is finished. Who signs off that the area is safe to go back into?",
+   "gold": [
+    "R473",
+    "R474"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q105"
+  },
+  {
+   "type": "scenario",
+   "question": "We found asbestos in the basement slab of PRJ-001; can our own concrete crew break it out?",
+   "gold": [
+    "R458",
+    "R485",
+    "R487"
+   ],
+   "related_defect": "D001",
+   "author": "manual",
+   "split": "test",
+   "id": "Q106"
+  },
+  {
+   "type": "scenario",
+   "question": "The project is worth $40 million. Does the head contractor need a written WHS management plan?",
+   "gold": [
+    "R309",
+    "R292"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q107"
+  },
+  {
+   "type": "scenario",
+   "question": "The client commissioned an architect for the new office tower. What safety information must the designer hand over?",
+   "gold": [
+    "R295"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q108"
+  },
+  {
+   "type": "scenario",
+   "question": "The tower crane is due for its major inspection. What does that involve?",
+   "gold": [
+    "R235"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q109"
+  },
+  {
+   "type": "scenario",
+   "question": "We are refurbishing a 1970s heritage building that probably has fibro sheeting. What has to happen before work starts?",
+   "gold": [
+    "R456",
+    "R422"
+   ],
+   "related_defect": "D016",
+   "author": "manual",
+   "split": "test",
+   "id": "Q110",
+   "also_accept": [
+    "R457"
+   ],
+   "adjudication": "the question does not say whether the building is domestic premises (R457) or not (R456)"
+  },
+  {
+   "type": "scenario",
+   "question": "Crews will be working inside the metro tunnel and next to live rail lines. Is that high risk construction work that needs a SWMS?",
+   "gold": [
+    "R291",
+    "R299"
+   ],
+   "related_defect": "D006",
+   "author": "manual",
+   "split": "dev",
+   "id": "Q111"
+  },
+  {
+   "type": "scenario",
+   "question": "Do we need barricades and warning signs around the area where the asbestos is being removed?",
+   "gold": [
+    "R469",
+    "R470"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q112"
+  },
+  {
+   "type": "scenario",
+   "question": "Piling rigs and excavators will be moving around the site. What controls are required for this kind of machinery?",
+   "gold": [
+    "R214",
+    "R215"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q113"
+  },
+  {
+   "type": "scenario",
+   "question": "Power tools are used in wet, dusty conditions on site. Do the leads need RCD protection and testing?",
+   "gold": [
+    "R164",
+    "R165"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q114"
+  },
+  {
+   "type": "scenario",
+   "question": "We plan to knock down a 10 m high load-bearing wall. Do we have to tell the regulator first?",
+   "gold": [
+    "R142"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q115"
+  },
+  {
+   "type": "scenario",
+   "question": "Workers will be cutting concrete and stone on site and creating silica dust. What controls and plans are required?",
+   "gold": [
+    "R529C",
+    "R529CA",
+    "R529CB"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q116"
+  },
+  {
+   "type": "scenario",
+   "question": "The client hired a builder to run the whole job. Who counts as the principal contractor?",
+   "gold": [
+    "R293"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q117"
+  },
+  {
+   "type": "scenario",
+   "question": "The roof trusses turned out to be rotten, so workers may be walking on a fragile roof. How do we manage the risk of falling through?",
+   "gold": [
+    "R78",
+    "R79"
+   ],
+   "related_defect": "D016",
+   "author": "manual",
+   "split": "test",
+   "id": "Q118"
+  },
+  {
+   "type": "scenario",
+   "question": "Groundwater keeps flooding the basement excavation and the sides could cave in. What are our duties?",
+   "gold": [
+    "R305"
+   ],
+   "related_defect": "D002",
+   "author": "manual",
+   "split": "dev",
+   "id": "Q119"
+  },
+  {
+   "type": "scenario",
+   "question": "How do we keep kids and trespassers out of the building site after hours?",
+   "gold": [
+    "R298"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q120"
+  },
+  {
+   "type": "scenario",
+   "question": "Tools keep falling from the upper floors onto the footpath below. What do we have to do about it?",
+   "gold": [
+    "R54",
+    "R55"
+   ],
+   "author": "manual",
+   "split": "dev",
+   "id": "Q121"
+  },
+  {
+   "type": "scenario",
+   "question": "Does the labourer putting up the perimeter scaffold need some kind of ticket?",
+   "gold": [
+    "R81",
+    "SCH3"
+   ],
+   "author": "manual",
+   "split": "test",
+   "id": "Q122"
+  }
+ ],
+ "adjudication": "Test-split misses of every config were read against the regulation text after the first run. A retrieved regulation was added to also_accept only if its text answers the question as asked (the same duty in another chapter, or a variant the question leaves open). Dev was not adjudicated."
+}

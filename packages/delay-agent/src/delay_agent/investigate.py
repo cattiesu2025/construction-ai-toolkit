@@ -54,9 +54,10 @@ Work in a Reason -> Act -> Observe loop:
 Rules:
 - Base every cause on records you retrieved with the tools. Do not guess.
 - Cite evidence by exact ID: task IDs (T003), defect IDs (D001), regulation codes.
-- When a defect or compliance item turns on a regulatory requirement (e.g. asbestos
-  removal, excavation, work at height), you may call search_regulations and cite the
-  clause_id it returns (e.g. WHSR2011-R291) next to the project record, never instead of one.
+- search_regulations is optional. Use it only after you have retrieved a defect or
+  compliance item whose fix depends on a legal requirement, with that item's own
+  description as the query, at most once per item. Cite a clause_id it returns next to
+  the project record, never instead of one. Skip it if no retrieved item needs it.
 - Do not grade severity; that is already decided.
 
 When done, reply with ONLY this JSON object:
@@ -98,8 +99,9 @@ TOOLS: list[dict] = [
      "input_schema": {"type": "object", "properties": {"project_id": {"type": "string"}},
                       "required": ["project_id"]}},
     {"name": "search_regulations",
-     "description": "Search WHS regulation text for the requirements behind a defect or "
-                    "compliance item (asbestos, excavation, falls, ...); returns clause_ids, headings and text",
+     "description": "Search WHS regulation text for the legal requirement behind a defect or "
+                    "compliance item you already retrieved; query with that item's description. "
+                    "Returns clause_ids, headings and text",
      "input_schema": {"type": "object", "properties": {
          "query": {"type": "string", "description": "what the requirement is about"},
          "top_k": {"type": "integer", "description": "1-10, default 5"}},
@@ -203,7 +205,12 @@ def ground(causes: list, known: set[str], observed: str,
     return kept, dropped
 
 
-def investigate(provider: LLMProvider, assessment: dict, max_iterations: int = 8) -> Investigation:
+# 8 tool rounds before search_regulations existed; +2 so a project with two regulated
+# defects can search both without starving the investigation (evals/COMPARISON.md).
+MAX_ITERATIONS = 10
+
+
+def investigate(provider: LLMProvider, assessment: dict, max_iterations: int = MAX_ITERATIONS) -> Investigation:
     project_id = assessment["project_id"]
     observations: list[str] = []
     retrieved_clauses: set[str] = set()

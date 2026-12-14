@@ -127,6 +127,9 @@ def cmd_stats(_args) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
+    # Same settings as the bot and the agent (DATABASE_URL, REGULATION_* models); real env wins.
+    from dotenv import find_dotenv, load_dotenv
+    load_dotenv(find_dotenv(usecwd=True))
     parser = argparse.ArgumentParser(prog="import-regulations", description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)

@@ -94,6 +94,12 @@ def test_rrf_fuse():
     assert list(dict(search.rrf_fuse([["a", "b", "c"], ["b", "c", "d"]])))[:2] == ["b", "c"]
 
 
+def test_weighted_rrf():
+    fused = dict(search.rrf_fuse([["a", "b"], ["b", "a"]], k=60, weights=[1.0, 0.5]))
+    assert fused["a"] == pytest.approx(1 / 61 + 0.5 / 62)
+    assert fused["a"] > fused["b"]
+
+
 def test_refs_in_query():
     assert search.refs_in_query("what does c3d3 say, and S5C2?") == ["C3D3", "S5C2"]
     assert search.refs_in_query("fire doors") == []
@@ -181,11 +187,17 @@ def test_vector_search_ranks_by_cosine(corpus):
 
 def test_hybrid_search_result_shape(corpus, hash_index):
     out = search.search_regulations("fire door must close and latch", top_k=3)
-    assert out["retrieval"] == "keyword+vector"
+    assert out["retrieval"] == "vector"          # default keyword weight is 0 (tuned on the eval)
     top = out["results"][0]
     assert top["clause_id"] == "NCC2022-V1-C8D3"
     assert top["document"] == "NCC 2022 Vol One" and top["similarity"] is not None
     assert out["attribution"] == [DOCUMENTS["NCC2022-V1"]["attribution"]]
+
+
+def test_keyword_fusion_when_weighted(corpus, hash_index):
+    r = search.retrieve("fire door must close and latch", 3, keyword_weight=1.0)
+    assert r.mode == "keyword+vector" and r.clause_ids[0] == "NCC2022-V1-C8D3"
+    assert search.retrieve("fire door", 3, mode="keyword").mode == "keyword"
 
 
 def test_exact_clause_ref_ranks_first(corpus, hash_index):
@@ -297,3 +309,38 @@ def test_long_definition_lists_split_on_lines():
     parts = chunk.split_text(text, 200)
     assert all(chunk.estimate_tokens(p) <= 200 for p in parts)
     assert all(p.startswith("term") for p in parts)   # never cut inside a definition
+
+
+def test_rewrite_expands_search_but_not_refusal(corpus, hash_index, monkeypatch):
+    from core_tools.regulations import rewrite as rw
+    monkeypatch.setattr(rw, "rewrite_query", lambda q, m: "fire door self-closing latch")
+    r = search.retrieve("the thing on the stairwell keeps banging", 3, rewrite="fake:model",
+                        apply_refusal=False)
+    assert r.rewritten == "fire door self-closing latch" and r.mode.startswith("rewrite")
+    plain = search.retrieve("the thing on the stairwell keeps banging", 3, rewrite=None, apply_refusal=False)
+    assert r.gate_similarity == pytest.approx(plain.gate_similarity)   # gate uses the original question
+
+
+def test_rewrite_failure_falls_back(corpus, hash_index, monkeypatch):
+    from core_tools.llm import LLMError
+    from core_tools.regulations import rewrite as rw
+
+    def boom(q, m):
+        raise LLMError("down")
+    monkeypatch.setattr(rw, "rewrite_query", boom)
+    r = search.retrieve("fire door", 3, rewrite="fake:model")
+    assert r.rewritten is None and "rewrite unavailable" in r.note
+
+
+def test_rerank_reorders_and_degrades(corpus, hash_index, monkeypatch):
+    from core_tools.regulations import search as s
+    first = s.retrieve("fire door must close and latch", 5, rewrite=None, rerank_with=None)
+    monkeypatch.setattr(s, "rerank", lambda q, cands, m: [(cid, -i) for i, (cid, _) in enumerate(reversed(cands))])
+    flipped = s.retrieve("fire door must close and latch", 5, rewrite=None, rerank_with="fake")
+    assert "rerank" in flipped.mode and flipped.clause_ids != first.clause_ids
+
+    def boom(q, cands, m):
+        raise s.RerankError("no model")
+    monkeypatch.setattr(s, "rerank", boom)
+    kept = s.retrieve("fire door must close and latch", 5, rewrite=None, rerank_with="fake")
+    assert kept.clause_ids == first.clause_ids and "reranker unavailable" in kept.note

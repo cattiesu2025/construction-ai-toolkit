@@ -1,0 +1,3227 @@
+{
+ "config": "vector:bge-m3|rewrite=ollama:qwen2.5:7b",
+ "summary": {
+  "config": "vector:bge-m3|rewrite=ollama:qwen2.5:7b",
+  "test": {
+   "n": 51,
+   "hit@1": 0.8235294117647058,
+   "hit@3": 0.9019607843137255,
+   "hit@5": 0.9411764705882353,
+   "mrr@10": 0.8738562091503269
+  },
+  "dev": {
+   "n": 51,
+   "hit@1": 0.7843137254901961,
+   "hit@3": 0.9411764705882353,
+   "hit@5": 0.9803921568627451,
+   "mrr@10": 0.8683006535947712
+  },
+  "test_strict": {
+   "n": 51,
+   "hit@1": 0.7450980392156863,
+   "hit@3": 0.8627450980392157,
+   "hit@5": 0.9019607843137255,
+   "mrr@10": 0.817483660130719
+  },
+  "test_by_type": {
+   "keyword": {
+    "n": 15,
+    "hit@1": 0.8666666666666667,
+    "hit@3": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 0.9222222222222223
+   },
+   "paraphrase": {
+    "n": 15,
+    "hit@1": 0.8,
+    "hit@3": 0.8,
+    "hit@5": 0.8,
+    "mrr@10": 0.8222222222222223
+   },
+   "ref": {
+    "n": 6,
+    "hit@1": 1.0,
+    "hit@3": 1.0,
+    "hit@5": 1.0,
+    "mrr@10": 1.0
+   },
+   "scenario": {
+    "n": 15,
+    "hit@1": 0.7333333333333333,
+    "hit@3": 0.8666666666666667,
+    "hit@5": 1.0,
+    "mrr@10": 0.8266666666666667
+   }
+  },
+  "refusal_test": {
+   "threshold": 0.517,
+   "ooc_refused": 1.0,
+   "in_corpus_wrongly_refused": 0.0196078431372549,
+   "e2e_hit@5": 0.9215686274509803
+  },
+  "latency_p50_s": 1.0952,
+  "latency_p95_s": 1.6422
+ },
+ "rows": [
+  {
+   "id": "Q001",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R355"
+   ],
+   "refs": [
+    "R355",
+    "R52",
+    "R73",
+    "R51",
+    "R53",
+    "R351",
+    "R362",
+    "R380",
+    "R364",
+    "R359"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7345789889865816,
+   "rewritten": "control; ignition sources; hazardous area; fire prevention; explosion protection",
+   "exact_ref": false,
+   "latency_s": 5.9642
+  },
+  {
+   "id": "Q002",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R529B"
+   ],
+   "refs": [
+    "R529B",
+    "R529CE",
+    "R529CA",
+    "R529A",
+    "R529CD",
+    "R529CB",
+    "R529CC",
+    "R529C",
+    "R37",
+    "R55D"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7696729576977597,
+   "rewritten": "respirable crystalline silica; control measures; respiratory protection; processing",
+   "exact_ref": false,
+   "latency_s": 1.1062
+  },
+  {
+   "id": "Q003",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R54"
+   ],
+   "refs": [
+    "R54",
+    "R34",
+    "R78",
+    "R203",
+    "R351",
+    "R37",
+    "R35",
+    "R298",
+    "R147",
+    "R33"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7079279174890667,
+   "rewritten": "duty to manage risks; control measures; fall hazards; workplace; injury prevention; records; inspection",
+   "exact_ref": false,
+   "latency_s": 1.4197
+  },
+  {
+   "id": "Q004",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R28",
+    "R29"
+   ],
+   "refs": [
+    "R29",
+    "R28",
+    "R27",
+    "R30",
+    "R26",
+    "R31",
+    "R88",
+    "R25",
+    "R242",
+    "R9"
+   ],
+   "rank": 1,
+   "strict_rank": 2,
+   "best_similarity": 0.7659384012222344,
+   "rewritten": "notice to enter; suspected contravention; additional information",
+   "exact_ref": false,
+   "latency_s": 0.9854
+  },
+  {
+   "id": "Q005",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R40"
+   ],
+   "refs": [
+    "R40",
+    "R41",
+    "R209",
+    "R43",
+    "R189",
+    "R202",
+    "R201",
+    "R210",
+    "R399",
+    "R208"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6750430271055227,
+   "rewritten": "duties for provision of facilities; maintenance of floors; installation of lighting; ensuring adequate ventilation; provision of emergency exits",
+   "exact_ref": false,
+   "latency_s": 1.6774
+  },
+  {
+   "id": "Q006",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R471"
+   ],
+   "refs": [
+    "R471",
+    "R483",
+    "R472",
+    "R472",
+    "R453",
+    "R463",
+    "R452",
+    "R469",
+    "R477",
+    "R484"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7616329789161682,
+   "rewritten": "decontamination facilities; asbestos removalist; treatment of items; removal area",
+   "exact_ref": false,
+   "latency_s": 1.1422
+  },
+  {
+   "id": "Q007",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R16"
+   ],
+   "refs": [
+    "R16",
+    "R17",
+    "R18",
+    "R23",
+    "R20",
+    "R23",
+    "R21",
+    "R19",
+    "R22",
+    "R34"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7188166165704573,
+   "rewritten": "identification of clear communication channels; establishment of accessible mechanisms; determination of designated representatives",
+   "exact_ref": false,
+   "latency_s": 1.1646
+  },
+  {
+   "id": "Q008",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R529J"
+   ],
+   "refs": [
+    "R529J",
+    "R529H",
+    "R529I",
+    "R283",
+    "R286",
+    "R274",
+    "R404",
+    "R276",
+    "R257",
+    "R282"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7617731094360352,
+   "rewritten": "records; retain; notice; regulator; period",
+   "exact_ref": false,
+   "latency_s": 0.8219
+  },
+  {
+   "id": "Q009",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R676"
+   ],
+   "refs": [
+    "R676",
+    "R104",
+    "R106",
+    "R105",
+    "R109",
+    "R106",
+    "R103",
+    "R102",
+    "R101",
+    "R686"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7260446768865965,
+   "rewritten": "decisions relating to suspension or refusal to renew high risk work licences; persons entitled to apply for review of decisions",
+   "exact_ref": false,
+   "latency_s": 1.5174
+  },
+  {
+   "id": "Q010",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R344"
+   ],
+   "refs": [
+    "R344",
+    "R339",
+    "R330",
+    "R344",
+    "R345",
+    "R331",
+    "R346",
+    "R333",
+    "R369",
+    "R379"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.756527810510658,
+   "rewritten": "obtaining safety data sheets; duty holder; store supervisor; workers accessing information",
+   "exact_ref": false,
+   "latency_s": 1.2053
+  },
+  {
+   "id": "Q011",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R9"
+   ],
+   "refs": [
+    "R9",
+    "R242",
+    "R27",
+    "R266",
+    "R25",
+    "R107",
+    "R90",
+    "R6A",
+    "R271",
+    "R282"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7833206653594971,
+   "rewritten": "notice; regulatory requirement; compliance; WHS Act; duty holder",
+   "exact_ref": false,
+   "latency_s": 1.0357
+  },
+  {
+   "id": "Q012",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R441",
+    "R412",
+    "R375"
+   ],
+   "refs": [
+    "R412",
+    "R413",
+    "R376",
+    "R375",
+    "R377",
+    "R414",
+    "R442",
+    "R441",
+    "R443",
+    "R374"
+   ],
+   "rank": 1,
+   "strict_rank": 8,
+   "best_similarity": 0.7759948639875868,
+   "rewritten": "duty to provide information; health monitoring results; records",
+   "exact_ref": false,
+   "latency_s": 0.9218
+  },
+  {
+   "id": "Q013",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R691"
+   ],
+   "refs": [
+    "R691",
+    "R685",
+    "R684",
+    "R271",
+    "R258",
+    "R693",
+    "R686",
+    "R688",
+    "R687",
+    "R91A"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7599119174454191,
+   "rewritten": "regulator;exemption;conditions;monitoring;risks;records",
+   "exact_ref": false,
+   "latency_s": 1.1519
+  },
+  {
+   "id": "Q014",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R159"
+   ],
+   "refs": [
+    "R159",
+    "R146",
+    "R161",
+    "R153",
+    "R158",
+    "R157",
+    "R148",
+    "R154",
+    "R160",
+    "R155"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7525250168159627,
+   "rewritten": "person authorised by licence; person required to carry out work; person authorised by employer",
+   "exact_ref": false,
+   "latency_s": 1.1896
+  },
+  {
+   "id": "Q015",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R17"
+   ],
+   "refs": [
+    "R17",
+    "R16",
+    "R315",
+    "R294",
+    "R12",
+    "R351",
+    "R40",
+    "R34",
+    "R60",
+    "R298"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.701274675206822,
+   "rewritten": "workplace hazards; worker health and safety; site conditions; training requirements; duty to consult; risk assessment; work procedures",
+   "exact_ref": false,
+   "latency_s": 1.604
+  },
+  {
+   "id": "Q016",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R256"
+   ],
+   "refs": [
+    "R257",
+    "R270",
+    "R256",
+    "R261",
+    "R258",
+    "R274",
+    "R283",
+    "R269",
+    "R271",
+    "R255"
+   ],
+   "rank": 3,
+   "strict_rank": 3,
+   "best_similarity": 0.742454380696495,
+   "rewritten": "registration; decision time; regulator",
+   "exact_ref": false,
+   "latency_s": 0.6658
+  },
+  {
+   "id": "Q017",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R6B"
+   ],
+   "refs": [
+    "R6B",
+    "R6A",
+    "R6A",
+    "R1",
+    "R9",
+    "R5",
+    "R3",
+    "R702",
+    "R90",
+    "R25"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.637610411287908,
+   "rewritten": "courts; State courts; definition of court; Work Health and Safety Act 2011",
+   "exact_ref": false,
+   "latency_s": 1.387
+  },
+  {
+   "id": "Q018",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R35"
+   ],
+   "refs": [
+    "R35",
+    "R36",
+    "R34",
+    "R12",
+    "R33",
+    "R37",
+    "R351",
+    "R70",
+    "R55",
+    "R79"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6646705069941596,
+   "rewritten": "elimination; minimisation; risk management; reasonably practicable; hazards",
+   "exact_ref": false,
+   "latency_s": 1.0885
+  },
+  {
+   "id": "Q019",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R142"
+   ],
+   "refs": [
+    "R142",
+    "R466",
+    "R108",
+    "R109",
+    "R454",
+    "R522",
+    "R452",
+    "R466",
+    "R529J",
+    "R529H"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7420349121093802,
+   "rewritten": "notice to the regulator; demolition work; explosives; suspended-floor machinery; tall structures",
+   "exact_ref": false,
+   "latency_s": 1.194
+  },
+  {
+   "id": "Q020",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R477"
+   ],
+   "refs": [
+    "R477",
+    "R475",
+    "R475",
+    "R5",
+    "R477",
+    "R476",
+    "R458",
+    "R485",
+    "R461",
+    "R502"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7357988953590393,
+   "rewritten": "licensed removalist; friable asbestos; enclosure; negative pressure; air monitoring",
+   "exact_ref": false,
+   "latency_s": 1.1463
+  },
+  {
+   "id": "Q021",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R678"
+   ],
+   "refs": [
+    "R678",
+    "R680",
+    "R681",
+    "R682",
+    "R679",
+    "R683",
+    "R677",
+    "R676",
+    "R676",
+    "R105"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.798776483389912,
+   "rewritten": "time limit for applying for internal review; internal review; reviewable decision",
+   "exact_ref": false,
+   "latency_s": 1.0767
+  },
+  {
+   "id": "Q022",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R364"
+   ],
+   "refs": [
+    "R364",
+    "R358",
+    "R5",
+    "R343",
+    "R363",
+    "R389",
+    "R5",
+    "R5",
+    "R5",
+    "R356"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6931491677076231,
+   "rewritten": "design; installation; stability; strength; support; containment; piping",
+   "exact_ref": false,
+   "latency_s": 1.0393
+  },
+  {
+   "id": "Q023",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R213"
+   ],
+   "refs": [
+    "R213",
+    "R201",
+    "R234",
+    "R210",
+    "R202",
+    "R207",
+    "R267",
+    "R204",
+    "R205",
+    "R190"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6693209409713745,
+   "rewritten": "person conducting a business or undertaking; plant maintenance; inspection frequency; absence of manufacturer instructions",
+   "exact_ref": false,
+   "latency_s": 1.2446
+  },
+  {
+   "id": "Q024",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R470"
+   ],
+   "refs": [
+    "R491",
+    "R470",
+    "R489",
+    "R529",
+    "R459",
+    "R485",
+    "R502",
+    "R493",
+    "R467",
+    "R487"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.7665623704716772,
+   "rewritten": "person authorised under licence; person wearing appropriate personal protective equipment; person trained in asbestos awareness; occupational health and safety representative; emergency services personnel; authorised supervisor",
+   "exact_ref": false,
+   "latency_s": 1.9254
+  },
+  {
+   "id": "Q025",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "SCH14"
+   ],
+   "refs": [
+    "R529CE",
+    "SCH14",
+    "R529CD",
+    "SCH14",
+    "R529CA",
+    "R529B",
+    "R368",
+    "R436",
+    "R373",
+    "R374"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.6646984019695772,
+   "rewritten": "health surveillance; respiratory exposure; records of medical examination",
+   "exact_ref": false,
+   "latency_s": 0.8825
+  },
+  {
+   "id": "Q026",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R692"
+   ],
+   "refs": [
+    "R692",
+    "R694",
+    "R691",
+    "R696",
+    "R690",
+    "R685",
+    "R693",
+    "R698",
+    "R274",
+    "R684"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7243988729834224,
+   "rewritten": "regulator's;exemption document;conditions;duration",
+   "exact_ref": false,
+   "latency_s": 0.9473
+  },
+  {
+   "id": "Q027",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R26"
+   ],
+   "refs": [
+    "R26",
+    "R27",
+    "R30",
+    "R29",
+    "R28",
+    "R31",
+    "R25",
+    "R18",
+    "R90",
+    "R309"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7278157093470013,
+   "rewritten": "workplace;personnel;entry permit;health and safety;union official",
+   "exact_ref": false,
+   "latency_s": 1.1569
+  },
+  {
+   "id": "Q028",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R218"
+   ],
+   "refs": [
+    "R218",
+    "R5",
+    "R5",
+    "R82",
+    "R219",
+    "R214",
+    "SCH3",
+    "R215",
+    "SCH4-1",
+    "R5"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6292373008899758,
+   "rewritten": "use of plant; carriage of persons; powered mobile plant; licence; training",
+   "exact_ref": false,
+   "latency_s": 1.1389
+  },
+  {
+   "id": "Q029",
+   "type": "keyword",
+   "split": "dev",
+   "gold": [
+    "R81"
+   ],
+   "refs": [
+    "R81",
+    "R686",
+    "R82",
+    "R85",
+    "R87",
+    "R91A",
+    "R87",
+    "R83",
+    "R106",
+    "R110"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7604673278192512,
+   "rewritten": "prohibition;high risk work;licence;class",
+   "exact_ref": false,
+   "latency_s": 0.8756
+  },
+  {
+   "id": "Q030",
+   "type": "keyword",
+   "split": "test",
+   "gold": [
+    "R27"
+   ],
+   "refs": [
+    "R27",
+    "R26",
+    "R31",
+    "R29",
+    "R28",
+    "R30",
+    "R25",
+    "R196",
+    "R275",
+    "R266"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7562706325215491,
+   "rewritten": "written notice of entry; WHS entry permit holder; information required",
+   "exact_ref": false,
+   "latency_s": 1.0251
+  },
+  {
+   "id": "Q031",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R244",
+    "R237",
+    "R235",
+    "R228",
+    "R229",
+    "R246",
+    "R303",
+    "R230",
+    "R219",
+    "R5"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4910622249767512,
+   "rewritten": "taxation; depreciation method; plant; construction plant; accounting record; written statement; asset life estimate",
+   "exact_ref": false,
+   "latency_s": 1.4093
+  },
+  {
+   "id": "Q032",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R311",
+    "R142",
+    "R292",
+    "R313",
+    "R308",
+    "R314",
+    "R358",
+    "R301",
+    "R300",
+    "R455"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4152206952804136,
+   "rewritten": "liquidated damages; construction contract; delay penalties",
+   "exact_ref": false,
+   "latency_s": 0.826
+  },
+  {
+   "id": "Q033",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R198",
+    "R215",
+    "R195",
+    "R196",
+    "R271",
+    "R282",
+    "R212",
+    "R268",
+    "R187",
+    "R273"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.445593601990512,
+   "rewritten": "accessibility requirements; powered mobile plant; records; duty holder; notice to the regulator",
+   "exact_ref": false,
+   "latency_s": 1.2544
+  },
+  {
+   "id": "Q034",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R209",
+    "R307",
+    "R194",
+    "R364",
+    "SCH4-1",
+    "R219",
+    "R5",
+    "R216",
+    "R202",
+    "R224"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4468393985224519,
+   "rewritten": "concrete compressive strength; pile cap; duty",
+   "exact_ref": false,
+   "latency_s": 0.8743
+  },
+  {
+   "id": "Q035",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R250",
+    "R266",
+    "R256",
+    "R492",
+    "R255",
+    "R277",
+    "R269",
+    "R516",
+    "R496",
+    "R268"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.5168627500534204,
+   "rewritten": "development application; notification requirement; state government authority",
+   "exact_ref": false,
+   "latency_s": 0.8313
+  },
+  {
+   "id": "Q036",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R477",
+    "R457",
+    "R456",
+    "R516",
+    "R509",
+    "R448",
+    "R529F",
+    "R513",
+    "R512",
+    "R450"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4633320337536283,
+   "rewritten": "heritage approval; building work; facade replacement; sandstone; Fremantle",
+   "exact_ref": false,
+   "latency_s": 1.185
+  },
+  {
+   "id": "Q037",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R163",
+    "R59",
+    "R229",
+    "R5",
+    "R192",
+    "R201",
+    "R202",
+    "R457",
+    "R455",
+    "R64"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4848628649197311,
+   "rewritten": "energy efficiency; dwelling; minimum requirements; construction; apartment building",
+   "exact_ref": false,
+   "latency_s": 0.9857
+  },
+  {
+   "id": "Q038",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R455",
+    "R453",
+    "R481",
+    "R454",
+    "R359",
+    "R457",
+    "R53",
+    "R452",
+    "R469",
+    "R5"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.46593862771987915,
+   "rewritten": "fire protection; building materials; structural separation; residential premises; flame retardancy",
+   "exact_ref": false,
+   "latency_s": 1.1448
+  },
+  {
+   "id": "Q039",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R301",
+    "R312",
+    "R303",
+    "R298",
+    "R314",
+    "R293",
+    "R300",
+    "R313",
+    "R315",
+    "R308"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.552034838436998,
+   "rewritten": "progress payment claim; security of payment act; subcontractor",
+   "exact_ref": false,
+   "latency_s": 0.9187
+  },
+  {
+   "id": "Q040",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R289",
+    "R303",
+    "R461",
+    "R504",
+    "R85",
+    "R317",
+    "R274",
+    "R142",
+    "R189",
+    "R194"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4677621222251298,
+   "rewritten": "time period for removal of formwork after placement of concrete; recordkeeping requirements for construction work; duty to ensure safety during curing period",
+   "exact_ref": false,
+   "latency_s": 1.7202
+  },
+  {
+   "id": "Q041",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R291",
+    "R289",
+    "R142",
+    "R184",
+    "R5",
+    "R183",
+    "R290",
+    "SCH3-1",
+    "R298",
+    "R299"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.48491218776034284,
+   "rewritten": "height; waterproofing; wall; construction work; building regulations; water penetration; finish level",
+   "exact_ref": false,
+   "latency_s": 1.295
+  },
+  {
+   "id": "Q042",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R163",
+    "R189",
+    "R55D",
+    "R190",
+    "R191",
+    "R5",
+    "R215",
+    "R64",
+    "R201",
+    "R77"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.39969406125194396,
+   "rewritten": "parking requirements; retail premises; development control plan",
+   "exact_ref": false,
+   "latency_s": 0.9114
+  },
+  {
+   "id": "Q043",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R79",
+    "R78",
+    "R55",
+    "R54",
+    "R3",
+    "R5",
+    "R306",
+    "R5",
+    "R142",
+    "SCH3"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4757677927155627,
+   "rewritten": "minimum fall; drainage; pipes; work; construction; regulations; Australian Work Health and Safety Regulations 2011",
+   "exact_ref": false,
+   "latency_s": 1.6083
+  },
+  {
+   "id": "Q044",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R316",
+    "R327",
+    "R199",
+    "R326",
+    "R24",
+    "R317",
+    "R445",
+    "R311",
+    "R5",
+    "R39"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4457075129252641,
+   "rewritten": "wage; apprenticeship; carpentry; second year",
+   "exact_ref": false,
+   "latency_s": 0.9306
+  },
+  {
+   "id": "Q045",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R315",
+    "R163",
+    "R294",
+    "R298",
+    "R202",
+    "R101",
+    "R289",
+    "R312",
+    "R296",
+    "R314"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.49522906513387444,
+   "rewritten": "builder's liability insurance; building works warranty; residential construction; New South Wales",
+   "exact_ref": false,
+   "latency_s": 1.1533
+  },
+  {
+   "id": "Q046",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R289",
+    "R163",
+    "R292",
+    "R291",
+    "R186",
+    "R290",
+    "R301",
+    "R202",
+    "R298",
+    "R5"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.4669592419911368,
+   "rewritten": "goods_and_services_tax_rate; construction_services",
+   "exact_ref": false,
+   "latency_s": 0.7761
+  },
+  {
+   "id": "Q047",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R311",
+    "R296",
+    "R292",
+    "R308",
+    "R294",
+    "R293",
+    "R202",
+    "R310",
+    "R301",
+    "R307"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.48833698034286854,
+   "rewritten": "tender evaluation criteria; government construction project",
+   "exact_ref": false,
+   "latency_s": 0.7833
+  },
+  {
+   "id": "Q048",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R259",
+    "R281",
+    "R201",
+    "R202",
+    "R227",
+    "R230",
+    "R190",
+    "R228",
+    "SCH4-1",
+    "R229"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.45340533971143215,
+   "rewritten": "planning permits; mixed-use development; Melbourne",
+   "exact_ref": false,
+   "latency_s": 0.8222
+  },
+  {
+   "id": "Q049",
+   "type": "out_of_corpus",
+   "split": "dev",
+   "gold": [],
+   "refs": [
+    "R79",
+    "R55",
+    "R291",
+    "R5",
+    "SCH3-1",
+    "R236",
+    "R5",
+    "R220",
+    "R5",
+    "R78"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.43780630826950384,
+   "rewritten": "minimum height of\u62a4\u680f;for balcony in domestic premises;\u8bb8\u53ef;requirement;construction work;workplace;health and safety;protection;fall prevention;residential building;balcony railing\u9ad8\u5ea6;\u89c4\u5b9a;standard;minimum dimension;structural element;protective barrier;building regulation;architecture code;workplace health and safety;regulation;construction standard;building standard;workplace protection;fall arrest;gu",
+   "exact_ref": false,
+   "latency_s": 6.564
+  },
+  {
+   "id": "Q050",
+   "type": "out_of_corpus",
+   "split": "test",
+   "gold": [],
+   "refs": [
+    "R289",
+    "R294",
+    "R57",
+    "R298",
+    "R142",
+    "R56",
+    "R91A",
+    "R292",
+    "R163",
+    "R315"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.5087725812928339,
+   "rewritten": "permitted operating hours; noise regulations; construction work",
+   "exact_ref": false,
+   "latency_s": 0.892
+  },
+  {
+   "id": "Q051",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R322"
+   ],
+   "refs": [
+    "R106",
+    "R322",
+    "R95",
+    "R87",
+    "R686",
+    "R88",
+    "R323",
+    "R91",
+    "R684",
+    "R111"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.5292250198587848,
+   "rewritten": "safety authority; refuse issuance; worker; competency; false information; omission",
+   "exact_ref": false,
+   "latency_s": 1.1388
+  },
+  {
+   "id": "Q052",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R208"
+   ],
+   "refs": [
+    "R208",
+    "R194",
+    "R208",
+    "R189",
+    "R189",
+    "R362",
+    "R209",
+    "R47",
+    "R5",
+    "R144"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5600285696991913,
+   "rewritten": "mechanical safeguard; temporary guard; control measure; hazard isolation; safety shield",
+   "exact_ref": false,
+   "latency_s": 1.2706
+  },
+  {
+   "id": "Q053",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R12"
+   ],
+   "refs": [
+    "R12",
+    "R302",
+    "R402",
+    "R161",
+    "R150",
+    "R298",
+    "R149",
+    "R357",
+    "R363",
+    "R158"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5697038852815491,
+   "rewritten": "safety evaluation; identical jobs; separate evaluation",
+   "exact_ref": false,
+   "latency_s": 0.8508
+  },
+  {
+   "id": "Q054",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R315"
+   ],
+   "refs": [
+    "R315",
+    "R214",
+    "R203",
+    "R194",
+    "R190",
+    "R222",
+    "R201",
+    "R351",
+    "R189",
+    "R5"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6067345376768994,
+   "rewritten": "duty to control hazards; powered mobile plant; site management; hazardous substances; traffic management; electrical installations; water supply systems",
+   "exact_ref": false,
+   "latency_s": 1.803
+  },
+  {
+   "id": "Q055",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R25"
+   ],
+   "refs": [
+    "R25",
+    "R21",
+    "R39",
+    "R76",
+    "R317",
+    "R379",
+    "R298",
+    "R161",
+    "R5",
+    "R42"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5767451180967629,
+   "rewritten": "training; authority; safety matters; union official",
+   "exact_ref": false,
+   "latency_s": 0.8293
+  },
+  {
+   "id": "Q056",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R313",
+    "R303"
+   ],
+   "refs": [
+    "R303",
+    "R85",
+    "R226",
+    "R378",
+    "R94",
+    "R418",
+    "R388",
+    "R444",
+    "R112",
+    "R162"
+   ],
+   "rank": 1,
+   "strict_rank": null,
+   "best_similarity": 0.6495883449544049,
+   "rewritten": "records; retention period; safety document; workplace; access; workers",
+   "exact_ref": false,
+   "latency_s": 1.1016
+  },
+  {
+   "id": "Q057",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R55"
+   ],
+   "refs": [
+    "R79",
+    "R54",
+    "R55",
+    "R225",
+    "R78",
+    "SCH3",
+    "R236",
+    "R80",
+    "R220",
+    "R5"
+   ],
+   "rank": 3,
+   "strict_rank": 3,
+   "best_similarity": 0.6552062445633307,
+   "rewritten": "personal protective equipment; fall arrest systems; guardrails; scaffolding inspection; risk assessment",
+   "exact_ref": false,
+   "latency_s": 1.2502
+  },
+  {
+   "id": "Q058",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R382"
+   ],
+   "refs": [
+    "R382",
+    "SCH10",
+    "R380",
+    "R381",
+    "R529D",
+    "R53",
+    "R149",
+    "R154",
+    "R157",
+    "R446"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6254193782806396,
+   "rewritten": "use of prohibited substances; banning of polychlorinated biphenyls; electrical equipment containing PCBs",
+   "exact_ref": false,
+   "latency_s": 1.4733
+  },
+  {
+   "id": "Q059",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R307"
+   ],
+   "refs": [
+    "R315",
+    "R307",
+    "R314",
+    "R309",
+    "R312",
+    "R297",
+    "R310",
+    "R298",
+    "R308",
+    "R311"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.6325190347387708,
+   "rewritten": "construction work; site management; duty holder; hazardous tasks; special measures",
+   "exact_ref": false,
+   "latency_s": 1.0915
+  },
+  {
+   "id": "Q060",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R182"
+   ],
+   "refs": [
+    "R182",
+    "R180",
+    "R170",
+    "R181",
+    "R172",
+    "R178",
+    "R85",
+    "R179",
+    "R173",
+    "R176"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6922064446395441,
+   "rewritten": "records; retain; diving operation; completion date; minimum period",
+   "exact_ref": false,
+   "latency_s": 0.9992
+  },
+  {
+   "id": "Q061",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R318"
+   ],
+   "refs": [
+    "R326",
+    "R318",
+    "R322",
+    "R320",
+    "R319",
+    "R317",
+    "R323",
+    "R327",
+    "SCH4-1",
+    "R298"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.5255882709517193,
+   "rewritten": "qualification acceptance; construction site work; white card validity",
+   "exact_ref": false,
+   "latency_s": 0.8813
+  },
+  {
+   "id": "Q062",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R71"
+   ],
+   "refs": [
+    "R51",
+    "R5",
+    "R49",
+    "R364",
+    "R50",
+    "R71",
+    "R329",
+    "R355",
+    "R5",
+    "R12"
+   ],
+   "rank": 6,
+   "strict_rank": 6,
+   "best_similarity": 0.5217460834459751,
+   "rewritten": "ventilation; hazardous atmospheres; safe entry procedures; respiratory protection; risk assessment",
+   "exact_ref": false,
+   "latency_s": 1.2038
+  },
+  {
+   "id": "Q063",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R418"
+   ],
+   "refs": [
+    "R418",
+    "R378",
+    "R444",
+    "R373",
+    "R410",
+    "R85",
+    "R376",
+    "R413",
+    "R374",
+    "R439"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6685508688852453,
+   "rewritten": "medical surveillance records; period of retention; disclosure requirements",
+   "exact_ref": false,
+   "latency_s": 0.8825
+  },
+  {
+   "id": "Q064",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R212"
+   ],
+   "refs": [
+    "R212",
+    "R192",
+    "R145",
+    "R211",
+    "R215",
+    "R191",
+    "R144",
+    "R148",
+    "R160",
+    "R146"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5426590119207504,
+   "rewritten": "emergency warning device; powered mobile plant; conspicuous location",
+   "exact_ref": false,
+   "latency_s": 0.894
+  },
+  {
+   "id": "Q065",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R490"
+   ],
+   "refs": [
+    "R499",
+    "R498",
+    "R477",
+    "R494",
+    "R493",
+    "R488",
+    "R504",
+    "R489",
+    "R502",
+    "R485"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.5181833483954289,
+   "rewritten": "qualification; licence; acceptance; interstate; fibro removal",
+   "exact_ref": false,
+   "latency_s": 0.9376
+  },
+  {
+   "id": "Q066",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R53"
+   ],
+   "refs": [
+    "R53",
+    "R364",
+    "R367",
+    "R5",
+    "R336",
+    "R5",
+    "R72",
+    "R328",
+    "R382",
+    "R5"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6144817335031394,
+   "rewritten": "storage limits; quantities of flammable liquids; empty containers; fuels; gases",
+   "exact_ref": false,
+   "latency_s": 1.162
+  },
+  {
+   "id": "Q067",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R78"
+   ],
+   "refs": [
+    "R79",
+    "R78",
+    "R54",
+    "R55",
+    "R80",
+    "R236",
+    "R189",
+    "R189",
+    "R74",
+    "R306"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.6086494974509399,
+   "rewritten": "prevention of falls from heights; safe access and egress; fall arrest systems; edge protection; opening protection",
+   "exact_ref": false,
+   "latency_s": 1.5152
+  },
+  {
+   "id": "Q068",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R689C"
+   ],
+   "refs": [
+    "R195",
+    "R529G",
+    "R198",
+    "R684",
+    "R529H",
+    "R59",
+    "R282",
+    "R506",
+    "R496",
+    "R698"
+   ],
+   "rank": null,
+   "strict_rank": null,
+   "best_similarity": 0.5578202868807155,
+   "rewritten": "notice to the regulator; consultation with affected parties; duty of information; right to object",
+   "exact_ref": false,
+   "latency_s": 1.2593
+  },
+  {
+   "id": "Q069",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R529CD"
+   ],
+   "refs": [
+    "R461",
+    "R445",
+    "R85",
+    "R529CD",
+    "R388",
+    "R317",
+    "R498",
+    "R460",
+    "R529J",
+    "R303"
+   ],
+   "rank": 4,
+   "strict_rank": 4,
+   "best_similarity": 0.5725991639376724,
+   "rewritten": "training; approved course; records; retention period",
+   "exact_ref": false,
+   "latency_s": 0.903
+  },
+  {
+   "id": "Q070",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "SCH3-1"
+   ],
+   "refs": [
+    "SCH3-1",
+    "SCH3",
+    "SCH3",
+    "R306",
+    "R241",
+    "R221",
+    "R58",
+    "SCH4-1",
+    "R220",
+    "R45"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.4703083950097401,
+   "rewritten": "maximum outreach; working height",
+   "exact_ref": false,
+   "latency_s": 0.6313
+  },
+  {
+   "id": "Q071",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R50"
+   ],
+   "refs": [
+    "R50",
+    "R49",
+    "R51",
+    "R482",
+    "R352",
+    "R71",
+    "R38",
+    "R368",
+    "R376",
+    "R58"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6307088952834083,
+   "rewritten": "duty to monitor; respiratory exposure; hazardous substances; testing air quality",
+   "exact_ref": false,
+   "latency_s": 1.0989
+  },
+  {
+   "id": "Q072",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R15"
+   ],
+   "refs": [
+    "R15",
+    "R6A",
+    "R6A",
+    "R3",
+    "R5",
+    "R1",
+    "R689E",
+    "R90",
+    "R5",
+    "SCH14"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5200653934361836,
+   "rewritten": "Australian Standard; Occupational Safety and Health; Reference Document",
+   "exact_ref": false,
+   "latency_s": 0.9316
+  },
+  {
+   "id": "Q073",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "SCH10"
+   ],
+   "refs": [
+    "R380",
+    "R381",
+    "R384",
+    "R383",
+    "SCH10",
+    "R387",
+    "R382",
+    "SCH10",
+    "SCH10",
+    "R340"
+   ],
+   "rank": 5,
+   "strict_rank": 5,
+   "best_similarity": 0.6025640964508057,
+   "rewritten": "cancer-causing substances; prohibition; permitted uses",
+   "exact_ref": false,
+   "latency_s": 0.8922
+  },
+  {
+   "id": "Q074",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R529I"
+   ],
+   "refs": [
+    "R529I",
+    "R529J",
+    "R268",
+    "R413",
+    "R376",
+    "R277",
+    "R404",
+    "R280",
+    "R418",
+    "R278"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6450374338008514,
+   "rewritten": "notice of extension; records of extension; communication; report; update",
+   "exact_ref": false,
+   "latency_s": 1.0484
+  },
+  {
+   "id": "Q075",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "SCH3"
+   ],
+   "refs": [
+    "SCH4-1",
+    "SCH3",
+    "R94",
+    "R505",
+    "R225",
+    "R91A",
+    "R108",
+    "R501",
+    "R91",
+    "R502"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.5446533289345112,
+   "rewritten": "licence; notice to the regulator; scaffolding; prefabricated scaffolding",
+   "exact_ref": false,
+   "latency_s": 1.1486
+  },
+  {
+   "id": "Q076",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R529CC"
+   ],
+   "refs": [
+    "R529CD",
+    "R529B",
+    "R529CE",
+    "R302",
+    "R300",
+    "R529CC",
+    "R529H",
+    "R529CA",
+    "R529CB",
+    "R529C"
+   ],
+   "rank": 6,
+   "strict_rank": 6,
+   "best_similarity": 0.5969388129151586,
+   "rewritten": "construction method; control measure; respirable crystalline silica; comply with regulations; notify regulator",
+   "exact_ref": false,
+   "latency_s": 1.3032
+  },
+  {
+   "id": "Q077",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R6A"
+   ],
+   "refs": [
+    "R6A",
+    "R6A",
+    "R702",
+    "R90",
+    "R12",
+    "R3",
+    "R11",
+    "R21",
+    "R33",
+    "R83"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5192756188563507,
+   "rewritten": "other jurisdictions' occupational health and safety acts; equivalent standards; recognition of regulations",
+   "exact_ref": false,
+   "latency_s": 1.1698
+  },
+  {
+   "id": "Q078",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "R696"
+   ],
+   "refs": [
+    "R696",
+    "R698",
+    "R690",
+    "R385",
+    "R681",
+    "R109",
+    "R496",
+    "R98",
+    "R85",
+    "R91"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6039305509308212,
+   "rewritten": "duty to provide reasons in writing; timeframe for written explanation; notification requirement",
+   "exact_ref": false,
+   "latency_s": 1.1614
+  },
+  {
+   "id": "Q079",
+   "type": "paraphrase",
+   "split": "dev",
+   "gold": [
+    "R8"
+   ],
+   "refs": [
+    "R8",
+    "R5",
+    "R5",
+    "R59",
+    "R199",
+    "R5",
+    "R200",
+    "R5",
+    "R233",
+    "R198"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5818030639164296,
+   "rewritten": "auction; gear provision; control; authorization; supply notification",
+   "exact_ref": false,
+   "latency_s": 0.9462
+  },
+  {
+   "id": "Q080",
+   "type": "paraphrase",
+   "split": "test",
+   "gold": [
+    "SCH4-1"
+   ],
+   "refs": [
+    "SCH4-1",
+    "R82",
+    "SCH3",
+    "SCH3",
+    "SCH4-1",
+    "R5",
+    "R5",
+    "R5",
+    "R81",
+    "R5"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6407787608868278,
+   "rewritten": "training; qualification; scaffolding; rigging; crane operation",
+   "exact_ref": false,
+   "latency_s": 0.9965
+  },
+  {
+   "id": "Q081",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R29"
+   ],
+   "refs": [
+    "R29",
+    "R304",
+    "R689D",
+    "R507",
+    "R529",
+    "R470",
+    "R163",
+    "R39",
+    "R298",
+    "R84"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5571245453171028,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.1034
+  },
+  {
+   "id": "Q082",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R249"
+   ],
+   "refs": [
+    "R249",
+    "R279",
+    "R387",
+    "R230",
+    "R219",
+    "R189",
+    "R689D",
+    "R234",
+    "R39",
+    "R676"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.49793443096074963,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0999
+  },
+  {
+   "id": "Q083",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R37"
+   ],
+   "refs": [
+    "R37",
+    "R271",
+    "R258",
+    "R237",
+    "R25",
+    "R387",
+    "R341",
+    "R55D",
+    "R352",
+    "R193"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5170525004236409,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0997
+  },
+  {
+   "id": "Q084",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R312"
+   ],
+   "refs": [
+    "R312",
+    "R342",
+    "R163",
+    "R183",
+    "R388",
+    "R306",
+    "R304",
+    "R70",
+    "R342",
+    "R182"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5413210988044739,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.1008
+  },
+  {
+   "id": "Q085",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R296"
+   ],
+   "refs": [
+    "R296",
+    "R304",
+    "R298",
+    "R84",
+    "R142",
+    "R507",
+    "R676",
+    "R202",
+    "R689D",
+    "R529"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5765056953731604,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.1016
+  },
+  {
+   "id": "Q086",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R11"
+   ],
+   "refs": [
+    "R11",
+    "R55",
+    "R304",
+    "R22",
+    "R41",
+    "R74",
+    "R306",
+    "R179",
+    "R46",
+    "R79"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5263750145398123,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.1
+  },
+  {
+   "id": "Q087",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R341"
+   ],
+   "refs": [
+    "R341",
+    "R314",
+    "R231",
+    "R310",
+    "R326",
+    "R234",
+    "R33",
+    "R233",
+    "R163",
+    "R46"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5402913802601713,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0994
+  },
+  {
+   "id": "Q088",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R423"
+   ],
+   "refs": [
+    "R423",
+    "R507",
+    "R521",
+    "R142",
+    "R202",
+    "R304",
+    "R174",
+    "R177",
+    "R84",
+    "R314"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5518860220909158,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0993
+  },
+  {
+   "id": "Q089",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R680"
+   ],
+   "refs": [
+    "R680",
+    "R676",
+    "R307",
+    "R209",
+    "R314",
+    "R201",
+    "R46",
+    "R202",
+    "R219",
+    "R684"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5140781112955884,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.1004
+  },
+  {
+   "id": "Q090",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R529CB"
+   ],
+   "refs": [
+    "R529CB",
+    "R529C",
+    "R529E",
+    "R529CD",
+    "R689A",
+    "R529F",
+    "R279",
+    "R529G",
+    "R521",
+    "R271"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5517513813676106,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0994
+  },
+  {
+   "id": "Q091",
+   "type": "ref",
+   "split": "dev",
+   "gold": [
+    "R288C"
+   ],
+   "refs": [
+    "R288C",
+    "R288D",
+    "R314",
+    "R387",
+    "R388",
+    "R233",
+    "R231",
+    "R163",
+    "R40",
+    "R230"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5513363151945889,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0993
+  },
+  {
+   "id": "Q092",
+   "type": "ref",
+   "split": "test",
+   "gold": [
+    "R163"
+   ],
+   "refs": [
+    "R163",
+    "R162",
+    "R171A",
+    "R55",
+    "R182",
+    "R79",
+    "R74",
+    "R77",
+    "R172",
+    "R76"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5085010811386569,
+   "rewritten": null,
+   "exact_ref": true,
+   "latency_s": 0.0981
+  },
+  {
+   "id": "Q093",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R316",
+    "R317"
+   ],
+   "refs": [
+    "R317",
+    "R316",
+    "R326",
+    "R5",
+    "R319",
+    "R5",
+    "R327",
+    "R320",
+    "R5",
+    "R289"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6064844727516346,
+   "rewritten": "training; induction; site work; powered mobile plant; records",
+   "exact_ref": false,
+   "latency_s": 1.0348
+  },
+  {
+   "id": "Q094",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R466"
+   ],
+   "refs": [
+    "R466",
+    "R506",
+    "R522",
+    "R466",
+    "R508",
+    "R523",
+    "R509",
+    "R511",
+    "R504",
+    "R492"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7506442367262611,
+   "rewritten": "notice to regulator; asbestos removal; licence requirement",
+   "exact_ref": false,
+   "latency_s": 0.8323
+  },
+  {
+   "id": "Q095",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R154",
+    "R157"
+   ],
+   "refs": [
+    "R157",
+    "R146",
+    "R146",
+    "R154",
+    "R161",
+    "R159",
+    "R147",
+    "R153",
+    "R158",
+    "R163"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.48591583799312565,
+   "rewritten": "electrical work; live switchboard; retail operations; work permit; safety regulations",
+   "exact_ref": false,
+   "latency_s": 1.198
+  },
+  {
+   "id": "Q096",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R306"
+   ],
+   "refs": [
+    "R306",
+    "R68",
+    "R40",
+    "R298",
+    "R69",
+    "R304",
+    "R41",
+    "R166",
+    "R76",
+    "R78"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5908066874261695,
+   "rewritten": "dangerous edge; guardrail; warning sign; workplace isolation; permit to work",
+   "exact_ref": false,
+   "latency_s": 1.1977
+  },
+  {
+   "id": "Q097",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R62",
+    "R66",
+    "R67"
+   ],
+   "refs": [
+    "R67",
+    "R65",
+    "R5",
+    "R62",
+    "R77",
+    "R69",
+    "R5",
+    "R76",
+    "R68",
+    "R306"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5668537616729736,
+   "rewritten": "permit; entry into confined space; work approval; hazardous environment",
+   "exact_ref": false,
+   "latency_s": 0.9977
+  },
+  {
+   "id": "Q098",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R300",
+    "R302"
+   ],
+   "refs": [
+    "R313",
+    "R213",
+    "R311",
+    "R310",
+    "R302",
+    "R314",
+    "R38",
+    "R304",
+    "R237",
+    "R303"
+   ],
+   "rank": 5,
+   "strict_rank": 5,
+   "best_similarity": 0.5913470211223679,
+   "rewritten": "inspection; correction; compliance; records; review",
+   "exact_ref": false,
+   "latency_s": 0.8368
+  },
+  {
+   "id": "Q099",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R225"
+   ],
+   "refs": [
+    "R225",
+    "R84",
+    "R69",
+    "R202",
+    "R305",
+    "R297",
+    "R166",
+    "R153",
+    "R201",
+    "R293"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6865013668688191,
+   "rewritten": "person conducting a business or undertaking; inspection; scaffolding",
+   "exact_ref": false,
+   "latency_s": 0.9419
+  },
+  {
+   "id": "Q100",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R42"
+   ],
+   "refs": [
+    "R42",
+    "R314",
+    "R74",
+    "R359",
+    "R202",
+    "R315",
+    "R316",
+    "R201",
+    "R296",
+    "R326"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.623367290992522,
+   "rewritten": "first aid kits; trained first aiders; duty to provide; construction site",
+   "exact_ref": false,
+   "latency_s": 1.1396
+  },
+  {
+   "id": "Q101",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R78",
+    "R79"
+   ],
+   "refs": [
+    "R78",
+    "R79",
+    "R80",
+    "R236",
+    "R55",
+    "R208",
+    "R54",
+    "R189",
+    "R189",
+    "R194"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5937459645791642,
+   "rewritten": "fall prevention systems; guardrails; personal fall arrest systems",
+   "exact_ref": false,
+   "latency_s": 1.1122
+  },
+  {
+   "id": "Q102",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R451",
+    "R452",
+    "R453"
+   ],
+   "refs": [
+    "R453",
+    "R452",
+    "R456",
+    "R450",
+    "R466",
+    "R457",
+    "R462",
+    "R483",
+    "R451",
+    "R448"
+   ],
+   "rank": 1,
+   "strict_rank": 2,
+   "best_similarity": 0.6794926524162292,
+   "rewritten": "duty to identify asbestos; demolition work; notification requirements",
+   "exact_ref": false,
+   "latency_s": 0.9508
+  },
+  {
+   "id": "Q103",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R304"
+   ],
+   "refs": [
+    "R304",
+    "R304",
+    "R306",
+    "R305",
+    "R5",
+    "R296",
+    "R171A",
+    "R180",
+    "R178",
+    "R142"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6302836913039511,
+   "rewritten": "information about underground utilities; licencing requirements for excavation; notice to authorities regarding works; records of utility location; inspection of site for underground services",
+   "exact_ref": false,
+   "latency_s": 1.8669
+  },
+  {
+   "id": "Q104",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R57",
+    "R58"
+   ],
+   "refs": [
+    "R58",
+    "R57",
+    "R369",
+    "R5",
+    "R435",
+    "R436",
+    "R150",
+    "R5",
+    "R445",
+    "R56"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5223333808978379,
+   "rewritten": "noise exposure; hearing protection; audiometric testing; information and training; risk assessment",
+   "exact_ref": false,
+   "latency_s": 1.2107
+  },
+  {
+   "id": "Q105",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R473",
+    "R474"
+   ],
+   "refs": [
+    "R473",
+    "R483",
+    "R481",
+    "R449",
+    "R474",
+    "R468",
+    "R5",
+    "R439",
+    "R427",
+    "R466"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.583035451679378,
+   "rewritten": "person conducting a business or undertaking; certification; work place; completion; declaration of compliance",
+   "exact_ref": false,
+   "latency_s": 1.2508
+  },
+  {
+   "id": "Q106",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R458",
+    "R485",
+    "R487"
+   ],
+   "refs": [
+    "R466",
+    "R467",
+    "R466",
+    "R489",
+    "R485",
+    "R462",
+    "R502",
+    "R473",
+    "R529",
+    "R458"
+   ],
+   "rank": 5,
+   "strict_rank": 5,
+   "best_similarity": 0.5173127055168152,
+   "rewritten": "asbestos; licensed person; work; notice to regulator",
+   "exact_ref": false,
+   "latency_s": 0.979
+  },
+  {
+   "id": "Q107",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R309",
+    "R292"
+   ],
+   "refs": [
+    "R309",
+    "R312",
+    "R310",
+    "R311",
+    "R313",
+    "R315",
+    "R301",
+    "R299",
+    "R292",
+    "R297"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6635688941607235,
+   "rewritten": "construction work; value of construction work; written work health and safety management plan",
+   "exact_ref": false,
+   "latency_s": 1.1544
+  },
+  {
+   "id": "Q108",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R295"
+   ],
+   "refs": [
+    "R295",
+    "R301",
+    "R296",
+    "R312",
+    "R294",
+    "R187",
+    "R299",
+    "R188",
+    "R315",
+    "R61"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6759597264516275,
+   "rewritten": "design documentation; site-specific hazards; method statements; risk assessments; safe working practices",
+   "exact_ref": false,
+   "latency_s": 1.2393
+  },
+  {
+   "id": "Q109",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R235"
+   ],
+   "refs": [
+    "R235",
+    "R213",
+    "R311",
+    "R224",
+    "R5",
+    "R208",
+    "R5",
+    "R326",
+    "R194",
+    "R5"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6831128378972057,
+   "rewritten": "inspection; major inspection; tower crane",
+   "exact_ref": false,
+   "latency_s": 0.7445
+  },
+  {
+   "id": "Q110",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R456",
+    "R422",
+    "R457"
+   ],
+   "refs": [
+    "R456",
+    "R466",
+    "R457",
+    "R448",
+    "R404",
+    "R142",
+    "R529G",
+    "R450",
+    "R529J",
+    "R529I"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5521515607833862,
+   "rewritten": "inspection; notice to the regulator; records; training; signage",
+   "exact_ref": false,
+   "latency_s": 1.1961
+  },
+  {
+   "id": "Q111",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R291",
+    "R299"
+   ],
+   "refs": [
+    "R291",
+    "R299",
+    "R300",
+    "R301",
+    "R312",
+    "R298",
+    "R147",
+    "R303",
+    "R60",
+    "R297"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.601382320995726,
+   "rewritten": "construction work; hazardous area; site-specific work method statement; proximity to live electrical installations",
+   "exact_ref": false,
+   "latency_s": 1.6422
+  },
+  {
+   "id": "Q112",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R469",
+    "R470"
+   ],
+   "refs": [
+    "R469",
+    "R481",
+    "R462",
+    "R483",
+    "R472",
+    "R468",
+    "R471",
+    "R466",
+    "R464",
+    "R424"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.7628157249642251,
+   "rewritten": "dangerous operations; control measures; warning signs; site safety; asbestos removal",
+   "exact_ref": false,
+   "latency_s": 1.1595
+  },
+  {
+   "id": "Q113",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R214",
+    "R215"
+   ],
+   "refs": [
+    "R215",
+    "R214",
+    "R210",
+    "R218",
+    "R216",
+    "SCH3",
+    "R219",
+    "SCH4-1",
+    "R222",
+    "R211"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5701083797151826,
+   "rewritten": "powered mobile plant; risk assessment; safe work method statement; training; supervision; inspection; incident reporting",
+   "exact_ref": false,
+   "latency_s": 1.4287
+  },
+  {
+   "id": "Q114",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R164",
+    "R165"
+   ],
+   "refs": [
+    "R392",
+    "R165",
+    "R150",
+    "R157",
+    "R144",
+    "R402",
+    "R164",
+    "R161",
+    "R155",
+    "R400"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.6051327350814791,
+   "rewritten": "electrical work; powered mobile plant; risk assessment; electrical installation; residual current device; testing and tagging",
+   "exact_ref": false,
+   "latency_s": 1.4882
+  },
+  {
+   "id": "Q115",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R142"
+   ],
+   "refs": [
+    "R142",
+    "R466",
+    "R522",
+    "R502",
+    "R108",
+    "R506",
+    "R109",
+    "R504",
+    "R501",
+    "R91"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6283409220969138,
+   "rewritten": "demolition of load-bearing structure; notify regulator; licence required",
+   "exact_ref": false,
+   "latency_s": 1.0502
+  },
+  {
+   "id": "Q116",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R529C",
+    "R529CA",
+    "R529CB"
+   ],
+   "refs": [
+    "R529CB",
+    "R529CD",
+    "R529CE",
+    "R529CC",
+    "R529B",
+    "R529CA",
+    "R464",
+    "R529C",
+    "R432",
+    "R401"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6155158510496717,
+   "rewritten": "respirable crystalline silica; control measures; work plan; records of training; hazard communication signage",
+   "exact_ref": false,
+   "latency_s": 1.4174
+  },
+  {
+   "id": "Q117",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R293"
+   ],
+   "refs": [
+    "R293",
+    "R307",
+    "R296",
+    "R314",
+    "R315",
+    "R308",
+    "R310",
+    "R311",
+    "R309",
+    "R312"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6890162189573862,
+   "rewritten": "principal employer; construction work; contract; builder; client",
+   "exact_ref": false,
+   "latency_s": 0.9617
+  },
+  {
+   "id": "Q118",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R78",
+    "R79"
+   ],
+   "refs": [
+    "R78",
+    "R54",
+    "R55",
+    "R302",
+    "R236",
+    "R79",
+    "R291",
+    "R305",
+    "R298",
+    "R300"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.6096192416662228,
+   "rewritten": "inspection; risk assessment; fall protection; safe work method statement; training",
+   "exact_ref": false,
+   "latency_s": 1.2929
+  },
+  {
+   "id": "Q119",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R305"
+   ],
+   "refs": [
+    "R304",
+    "R305",
+    "R304",
+    "R306",
+    "R291",
+    "R167",
+    "R183",
+    "R298",
+    "R358",
+    "R163"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.5721804840672314,
+   "rewritten": "prevention of hazardous conditions; control measures for excavations; notification requirements; site inspections; risk assessment",
+   "exact_ref": false,
+   "latency_s": 1.4316
+  },
+  {
+   "id": "Q120",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R298"
+   ],
+   "refs": [
+    "R298",
+    "R68",
+    "R189",
+    "R189",
+    "R308",
+    "R208",
+    "R40",
+    "R69",
+    "R194",
+    "R205"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5626272559165955,
+   "rewritten": "preventing unauthorised access; security measures; site closure; warning signs; supervision duties",
+   "exact_ref": false,
+   "latency_s": 1.3514
+  },
+  {
+   "id": "Q121",
+   "type": "scenario",
+   "split": "dev",
+   "gold": [
+    "R54",
+    "R55"
+   ],
+   "refs": [
+    "R54",
+    "R78",
+    "R55",
+    "R236",
+    "R79",
+    "R362",
+    "R225",
+    "R360",
+    "R298",
+    "R353"
+   ],
+   "rank": 1,
+   "strict_rank": 1,
+   "best_similarity": 0.5451297055300809,
+   "rewritten": "prevention of falls; control measures; workplace; hazards; notify regulator; safety signs; inspection; records",
+   "exact_ref": false,
+   "latency_s": 1.4707
+  },
+  {
+   "id": "Q122",
+   "type": "scenario",
+   "split": "test",
+   "gold": [
+    "R81",
+    "SCH3"
+   ],
+   "refs": [
+    "SCH4-1",
+    "SCH3",
+    "R82",
+    "R225",
+    "SCH4-1",
+    "R489",
+    "R146",
+    "R94",
+    "R82",
+    "SCH3"
+   ],
+   "rank": 2,
+   "strict_rank": 2,
+   "best_similarity": 0.5506795273243679,
+   "rewritten": "licensed; scaffolding; work authorization; permit; erection",
+   "exact_ref": false,
+   "latency_s": 0.9448
+  }
+ ]
+}

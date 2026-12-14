@@ -25,3 +25,8 @@ construction-db = "core_tools.dbcli:main"
 import-dslib = "core_tools.dslib:main"
 import-climate = "core_tools.climate:main"
 import-regulations = "core_tools.regulations.cli:main"
+
+[project.optional-dependencies]
+rerank = [
+    "sentence-transformers>=3.0",
+]

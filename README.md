@@ -135,9 +135,10 @@ Claude Desktop / Cursor / Claude Code
   Construction MCP Server
   ├── Auth: API key → user (SHA-256 hashed at rest), 401 + RFC 9728 metadata otherwise
   ├── tools/list filtered per role; every call / resource / prompt authorized
-  ├── Tools (6):     find_defects_by_type, check_compliance, lookup_regulation,
-  │                  get_schedule_data, analyze_progress_gap, forecast_project
-  ├── Resources (3): project://{id}, schedule://{id}, compliance://{id}
+  ├── Tools (9):     list_projects, find_defects_by_type, check_compliance, lookup_regulation,
+  │                  get_schedule_data, analyze_progress_gap, forecast_project,
+  │                  search_regulations, get_regulation_clause
+  ├── Resources (4): project://{id}, schedule://{id}, compliance://{id}, regulation://{clause_id}
   └── Prompts (2):   daily_report_template, risk_assessment_template
         ↓
   core-tools package (shared with Projects A & C)
@@ -162,7 +163,9 @@ User @mentions bot in Slack
   │ get_all_defects      → defect summary        │  ← pm / admin only
   │ find_defects_by_type → filtered defects      │  ← pm / admin only
   │ check_compliance     → compliance status     │  ← pm / admin only
-  │ lookup_regulation    → regulation search     │  ← pm / admin only
+  │ lookup_regulation    → regulation register   │  ← pm / admin only
+  │ search_regulations   → WHS regulation text   │  ← all roles (public law)
+  │ get_regulation_clause→ one full regulation   │  ← all roles
   └─────────────────────────────────────────────┘
         ↓
   Natural language reply → Slack channel
@@ -323,7 +326,7 @@ All tools read from a relational database through `core_tools.data_layer` — pa
 | | |
 |---|---|
 | Backends | **PostgreSQL** (docker compose / production) · **SQLite** (zero-setup default, tests) — chosen by `DATABASE_URL` |
-| Schema | `core_tools/schema.py`: 8 tables with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
+| Schema | `core_tools/schema.py`: 11 tables (8 project/reference + 3 regulation corpus) with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
 | Migrations | Alembic (`core_tools/migrations/`); a test fails if `schema.py` and the migrations drift apart |
 | Dependencies | task graph stored as an edge table (`task_dependencies`), not a JSON file |
 | Seed data | `data/*.csv` + `task_dependencies.json`, loaded by `construction-db seed` |
@@ -531,6 +534,112 @@ Run the test suite against Postgres with `TEST_DATABASE_URL=… uv run python -m
 
 ---
 
+## Regulation RAG (WHS Regulations 2011)
+
+`search_regulations` answers questions from the text of the **Work Health and Safety
+Regulations 2011 (Cth)** — the model regulations the states' WHS regulations follow
+(NSW, Qld, WA, SA, Tas, ACT, NT; Victoria has its own OHS regulations). Every project
+in the sample data carries WHS obligations, and its defects (asbestos in a slab,
+groundwater in an excavation, an unmapped water main) are WHS topics.
+
+```
+legislation.gov.au Word compilation (CC BY 4.0)
+  → parse by drafting style: Chapter > Part > Division > regulation   (parse_legislation.py)
+  → chunk: one regulation per chunk; long ones split at subregulations, then paragraphs;
+           each chunk prefixed "WHS Regs 2011 R291 heading / Chapter > Part"
+  → data/regulations/WHSR2011.csv (558 regulations → 634 chunks, committed with attribution)
+  → PostgreSQL: pgvector + GIN full-text  |  SQLite: FTS5 + numpy
+  → bge-m3 embeddings via local Ollama (corpus and questions never leave the machine)
+
+question → "regulation 291" in the text? exact match first
+         → rewrite: local qwen2.5:7b restates site language as regulatory terms
+           ("jackhammering … their hearing" → "noise exposure; audiometric testing")
+         → vector search on question + terms (cosine)
+         → refuse if the ORIGINAL question's best similarity < 0.517 → top k clauses
+         → optional: cross-encoder rerank of the top 20 (bge-reranker-v2-m3)
+         → keyword search only as a fallback when vectors are unavailable
+```
+
+**Every stage was kept or dropped by the dev split.**
+- **Keyword fusion: dropped.** Weighted Reciprocal Rank Fusion is implemented, but every
+  keyword weight above 0 lowered dev Hit@1 (65% → 47% at equal weight). Legal text repeats the
+  same duty vocabulary ("a person conducting a business or undertaking must ensure…") in hundreds
+  of regulations, so term overlap ranks poorly.
+- **Query rewriting: kept** (dev Hit@1 65% → 78%). A failure analysis found most misses were site
+  slang ("leads" retrieved the *lead* regulations) or a neighbouring duty. Refusal is still judged
+  on the original question, so a rewrite cannot dress an off-topic question up as in scope.
+- **Reranking: optional.** Adding the cross-encoder tied rewriting on dev (Hit@1 80% vs 78%, MRR
+  0.859 vs 0.868) at ~6× the latency. It scores higher on test (88% Hit@1), but choosing it for
+  that would be tuning on the test set.
+
+**Eval** (`evals/rag/`, full table in [`evals/RAG_COMPARISON.md`](evals/RAG_COMPARISON.md)):
+122 questions, split 50/50 into dev and test within each type. Thresholds, weights and stages
+were chosen on dev; the numbers below are test.
+
+| Type | Count | How it was made |
+|---|---|---|
+| Keyword-style | 30 | Generated by an LLM from sampled regulations |
+| Paraphrase | 30 | Generated by an LLM; rejected automatically if it reuses the regulation's heading words |
+| "Regulation N" | 12 | Templates naming a regulation number |
+| Site scenarios | 30 | Many from this project's own defects; written and labelled by Claude against the regulation text, not yet reviewed by a person |
+| Out of scope | 20 | Construction questions the regulations don't cover (building code, tax, planning, contracts) |
+
+| Test split (51 in-scope, 10 out-of-scope) | Hit@1 | Hit@5 | MRR@10 | p50 latency | Out-of-scope refused | In-scope wrongly refused |
+|---|---|---|---|---|---|---|
+| Keyword only (Postgres full-text) | 27% | 49% | 0.381 | 0.07 s | — | — |
+| Hybrid, equal-weight RRF (bge-m3) | 55% | 84% | 0.667 | 0.2 s | 100% | 2% |
+| bge-m3 vectors + exact numbers | 76% | 88% | 0.817 | 0.1 s | 100% | 2% |
+| **+ query rewriting (recommended)** | **82%** | **94%** | **0.874** | **1.1 s** | **100%** | **2%** |
+| + rewriting + rerank (optional) | 88% | 96% | 0.921 | 6.9 s | 100% | 2% |
+
+**Adjudication.** After the first run, every config's test misses were read against the
+regulation text. Five questions gained a second accepted regulation; for example, the same duty
+appears word for word in the lead and asbestos chapters. Before adjudication the vector config
+scored 69% Hit@1 and 86% Hit@5. Strict scores are in the full report, and the analysis is in
+[`evals/rag/FAILURES.md`](evals/rag/FAILURES.md).
+
+**Limits.**
+- The test split is small: one question is worth about 2 points.
+- Generated questions have one gold regulation although another may also answer them, so their
+  hit rates are a lower bound.
+- The adjudicated labels and the rewrite prompt's examples were written after seeing failures.
+- The eval measures retrieval only, not the final answer an LLM writes from it.
+- At 634 vectors PostgreSQL uses an exact scan, which is faster than the per-model partial HNSW
+  index at this size and has 100% recall. The index takes over as the corpus grows.
+
+**Grounding.** The ReAct root-cause step can search regulations; a cited clause_id counts only
+if a search in that loop returned it, and a cause citing nothing but regulations is dropped —
+the law explains a requirement, it is never by itself why a task is late.
+
+**Regression check on the 20 delay cases** (hybrid mode, same judge, before vs after adding
+`search_regulations`):
+- **Severity, alert decisions and judge scores:** identical for Claude Sonnet and qwen2.5:7b.
+- **Sonnet:** investigations with a grounded root cause rose from 91% to 100%. It cites R466 (the
+  5-day notice to the regulator before asbestos removal) beside defect D001. p50 latency went from
+  18.9 s to 21.9 s.
+- **qwen2.5:7b:** cites no clauses, so the tool costs it about 9 s p50 and gives it nothing.
+- **What the first run exposed:** the 7B model copied the "asbestos" example from the prompt into
+  every search, including tunnel projects, and two tunnel cases ran out of the 8-round budget.
+- **Fix:** queries now use the retrieved item's own description, and the budget is 10 rounds. The
+  Sonnet run above used the old 8-round budget and never reached it.
+
+```bash
+uv run import-regulations parse data/raw/whs-regulations-2011-C29.docx --doc WHSR2011
+uv run import-regulations load                 # CSV → database
+uv run import-regulations embed --model bge-m3 # needs `ollama pull bge-m3`
+export REGULATION_REWRITE_MODEL=ollama:qwen2.5:7b                 # query rewriting (recommended)
+# uv sync --all-packages --extra rerank && export REGULATION_RERANK_MODEL=BAAI/bge-reranker-v2-m3
+uv run import-regulations search "asbestos found in the slab, who can remove it?"
+DATABASE_URL=postgresql+psycopg://… uv run python evals/rag/run_rag_eval.py
+```
+
+Source: Work Health and Safety Regulations 2011, compilation No. 29 (F2026C01261), downloaded
+from the Federal Register of Legislation on 14 December 2026 (www.legislation.gov.au, CC BY 4.0);
+content has been split into clauses. The NCC 2022 parser (`parse.py`) is kept for local use only:
+the NCC's licence is CC BY-ND, so its clauses are never committed.
+
+---
+
 ## Run in Docker
 
 ```bash
@@ -575,7 +684,8 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
         "--directory", "/absolute/path/to/construction-ai-toolkit",
         "run", "--package", "construction-mcp-server", "construction-mcp"
       ],
-      "env": { "MCP_USER_ID": "admin", "AS_OF_DATE": "2024-09-30" }
+      "env": { "MCP_USER_ID": "admin", "AS_OF_DATE": "2024-09-30",
+               "REGULATION_REWRITE_MODEL": "ollama:qwen2.5:7b" }
     }
   }
 }
@@ -584,6 +694,7 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 - `command`: use the full path from `which uv` — Claude Desktop does not inherit your shell's `PATH`.
 - `MCP_USER_ID`: whose permissions the session has (`config/users.json`). `admin` sees every project; `sarah.chen` (pm) only PRJ-001. Without it every call is denied.
 - `AS_OF_DATE`: the MCP server does not read `.env`, so pin "today" to the sample-data snapshot here; otherwise every task looks years late.
+- `REGULATION_REWRITE_MODEL`: turns on query rewriting for `search_regulations` (same reason: no `.env` here). Leave it out to search the question as asked.
 
 Restart Claude Desktop → the tools that user's role allows appear in the tool menu.
 
@@ -765,8 +876,9 @@ packages/core-tools/src/core_tools/
 ├── schedule.py        # get_schedule_data, analyze_progress_gap
 ├── weather.py         # check_weather_impact (Open-Meteo)
 ├── history.py         # get_history_delays
-├── compliance.py      # check_compliance, lookup_regulation
-└── defects.py         # find_by_type, get_all_for_project
+├── compliance.py      # check_compliance, lookup_regulation (regulation register, no project data)
+├── defects.py         # find_by_type, get_all_for_project
+└── regulations/       # RAG: parse_legislation / chunk / embed / store / rewrite / rerank / search / cli
 
 packages/delay-agent/src/delay_agent/
 ├── agent.py           # Main tool-use loop with iteration safeguard
