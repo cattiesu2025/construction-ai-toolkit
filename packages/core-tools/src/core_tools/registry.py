@@ -8,6 +8,7 @@ from typing import Any, Callable
 from core_tools import compliance, defects, forecast, schedule
 
 TOOLS: dict[str, Callable[..., Any]] = {
+    "list_projects": schedule.list_projects,
     "get_schedule_data": schedule.get_schedule_data,
     "analyze_progress_gap": schedule.analyze_progress_gap,
     "get_all_defects": defects.get_all_for_project,

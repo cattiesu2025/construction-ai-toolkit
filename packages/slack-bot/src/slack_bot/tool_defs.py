@@ -2,6 +2,11 @@ import slack_bot.config  # noqa: F401
 
 ALL_TOOLS: list[dict] = [
     {
+        "name": "list_projects",
+        "description": "List every project the user can access, with name, client, city, type, manager, start and planned end dates, and status as of today (not_started, in_progress, completed). Use it when asked which projects exist or are running.",
+        "input_schema": {"type": "object", "properties": {}},
+    },
+    {
         "name": "get_schedule_data",
         "description": "Get planned vs actual progress for all tasks in a construction project.",
         "input_schema": {

@@ -3,6 +3,32 @@ from typing import Any
 from core_tools import clock, cpm, data_layer
 
 
+def list_projects() -> list[dict[str, Any]]:
+    """Every project with its status as of today: not_started, in_progress or completed."""
+    today = clock.today().isoformat()
+    out = []
+    for p in data_layer.list_projects():
+        tasks = data_layer.tasks_for_project(p["project_id"])
+        if str(p["start_date"]) > today:
+            status = "not_started"
+        elif tasks and all(float(t["actual_progress_pct"] or 0) >= 100 for t in tasks):
+            status = "completed"
+        else:
+            status = "in_progress"
+        out.append({
+            "project_id": p["project_id"],
+            "project_name": p["project_name"],
+            "client": p["client"],
+            "city": p["city"],
+            "project_type": p["project_type"],
+            "project_manager": p["project_manager"],
+            "start_date": str(p["start_date"]),
+            "planned_end_date": str(p["planned_end_date"]),
+            "status": status,
+        })
+    return out
+
+
 def get_schedule_data(project_id: str) -> dict[str, Any]:
     """Return planned vs actual schedule for all tasks in a project."""
     project_tasks = data_layer.tasks_for_project(project_id)

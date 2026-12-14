@@ -38,15 +38,16 @@ ALL_PROJECTS = "*"
 ROLE_TOOLS: dict[str, frozenset[str]] = {
     "admin": frozenset(TOOLS),
     "pm": frozenset({
-        "get_schedule_data", "analyze_progress_gap", "get_all_defects",
+        "list_projects", "get_schedule_data", "analyze_progress_gap", "get_all_defects",
         "find_defects_by_type", "check_compliance", "lookup_regulation",
         "forecast_project",
     }),
-    "worker": frozenset({"get_schedule_data", "analyze_progress_gap"}),
+    "worker": frozenset({"list_projects", "get_schedule_data", "analyze_progress_gap"}),
 }
 
 # How each tool's arguments are scoped. None = reference data, no project scope.
 TOOL_SCOPE: dict[str, str | None] = {
+    "list_projects": "result",  # no arguments; the result is cut to the user's projects
     "get_schedule_data": "project",
     "analyze_progress_gap": "task",
     "get_all_defects": "project",
@@ -219,6 +220,8 @@ def _check_task(principal: Principal, task_id: Any) -> None:
 
 def scope_result(principal: Principal, tool_name: str, result: Any) -> Any:
     """Filter a tool result down to what the principal may see."""
+    if tool_name == "list_projects" and isinstance(result, list):
+        result = [p for p in result if principal.can_see_project(p["project_id"])]
     if (
         principal.role == "worker"
         and tool_name == "get_schedule_data"

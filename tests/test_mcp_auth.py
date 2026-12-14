@@ -35,7 +35,7 @@ async def test_no_identity_sees_no_tools_and_is_denied(stdio_server, monkeypatch
 @pytest.mark.asyncio
 async def test_worker_tool_list_is_filtered(stdio_server, monkeypatch):
     _as(monkeypatch, "worker1")
-    assert await _tool_names(stdio_server) == ["analyze_progress_gap", "get_schedule_data"]
+    assert await _tool_names(stdio_server) == ["analyze_progress_gap", "get_schedule_data", "list_projects"]
 
 
 @pytest.mark.asyncio
@@ -125,7 +125,7 @@ def test_http_identity_comes_from_token_not_env(http):
     assert _post(client, _INIT, token=token).status_code == 200
     listed = _post(client, _rpc("tools/list", id_=2), token=token).json()
     names = sorted(t["name"] for t in listed["result"]["tools"])
-    assert names == ["analyze_progress_gap", "get_schedule_data"]  # worker, not env's admin
+    assert names == ["analyze_progress_gap", "get_schedule_data", "list_projects"]  # worker, not env's admin
 
     denied = _post(client, _rpc("tools/call", {"name": "check_compliance",
                                                "arguments": {"project_id": "PRJ-001"}}, 3), token=token).json()

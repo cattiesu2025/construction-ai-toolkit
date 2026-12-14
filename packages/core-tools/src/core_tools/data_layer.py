@@ -43,6 +43,10 @@ def list_project_ids() -> list[str]:
     return [r["project_id"] for r in _all(select(projects.c.project_id).order_by(projects.c.project_id))]
 
 
+def list_projects() -> list[dict[str, Any]]:
+    return _all(select(projects).order_by(projects.c.project_id))
+
+
 def get_project(project_id: str) -> dict[str, Any] | None:
     return _one(select(projects).where(projects.c.project_id == project_id))
 

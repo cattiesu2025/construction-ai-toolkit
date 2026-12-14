@@ -95,6 +95,13 @@ def build_server(
     # ============ TOOLS ============
 
     @server.tool()
+    def list_projects() -> list[dict]:
+        """List every project you can access, with name, client, city, type,
+        manager, start and planned end dates, and status as of today
+        (not_started, in_progress, completed)."""
+        return call("list_projects")
+
+    @server.tool()
     def find_defects_by_type(project_id: str, defect_type: str) -> list[dict]:
         """Find all defects of a specific type in a project.
 

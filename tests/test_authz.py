@@ -75,9 +75,10 @@ class TestRolePermissions:
             authorize(directory.by_id("worker1"), tool, args)
 
     def test_allowed_tools_per_role(self, directory):
-        assert directory.by_id("worker1").allowed_tools() == ["get_schedule_data", "analyze_progress_gap"]
-        assert len(directory.by_id("pm1").allowed_tools()) == 7
-        assert len(directory.by_id("admin").allowed_tools()) == 7
+        assert directory.by_id("worker1").allowed_tools() == [
+            "list_projects", "get_schedule_data", "analyze_progress_gap"]
+        assert len(directory.by_id("pm1").allowed_tools()) == 8
+        assert len(directory.by_id("admin").allowed_tools()) == 8
 
 
 class TestDataScope:
@@ -116,6 +117,18 @@ class TestDataScope:
 
 
 class TestGuardedCall:
+    def test_list_projects_is_cut_to_the_users_projects(self, directory):
+        pm = directory.by_id("pm1")
+        result = guarded_call(pm, "list_projects", {}, surface="test")
+        assert result and all(pm.can_see_project(p["project_id"]) for p in result)
+        everything = guarded_call(directory.by_id("admin"), "list_projects", {}, surface="test")
+        assert len(everything) == 10 and len(result) < len(everything)
+
+    def test_list_projects_reports_status(self, directory):
+        result = guarded_call(directory.by_id("admin"), "list_projects", {}, surface="test")
+        assert {p["status"] for p in result} <= {"not_started", "in_progress", "completed"}
+        assert {"project_id", "project_name", "city", "planned_end_date"} <= set(result[0])
+
     def test_worker_schedule_is_filtered_to_crew_and_totals_recomputed(self, directory):
         result = guarded_call(directory.by_id("worker1"), "get_schedule_data",
                               {"project_id": "PRJ-001"}, surface="test")
