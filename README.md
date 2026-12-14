@@ -1,6 +1,6 @@
 # Construction AI Toolkit
 
-> **PulseBuild AI Platform** — Three-surface LLM agent system for construction project risk management.
+> Three-surface LLM agent system for construction project risk management.
 
 Built to demonstrate production-grade Agent, MCP Server, and Slack Bot engineering:
 
