@@ -122,7 +122,9 @@ def build_server(
 
     @server.tool()
     def lookup_regulation(keyword: str) -> list[dict]:
-        """Search for Australian National Construction Code (NCC) or state regulations by keyword.
+        """Search the regulation register by keyword: returns code, name and category of
+        matching NCC / state regulations (no regulation text, no project status — use
+        check_compliance for a project's compliance status).
 
         Args:
             keyword: Search keyword e.g. 'fire safety', 'structural', 'WHS', 'heritage'

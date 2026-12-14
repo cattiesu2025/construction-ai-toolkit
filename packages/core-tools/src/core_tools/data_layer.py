@@ -133,14 +133,20 @@ def compliance_for_project(project_id: str) -> list[dict[str, Any]]:
 
 
 def search_regulations(keyword: str) -> list[dict[str, Any]]:
+    """Distinct regulations (code, name, category) matching a keyword.
+
+    Reference data only: the search is not project-scoped, so it must never
+    return per-project columns (project_id, status, ...) from compliance_records.
+    """
     # Escape LIKE wildcards so user input is matched literally.
     escaped = keyword.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     pattern = f"%{escaped}%"
     cols = (compliance_records.c.regulation_code, compliance_records.c.regulation_name,
             compliance_records.c.category)
-    stmt = (select(compliance_records)
+    stmt = (select(*cols)
             .where(or_(*(func.lower(c).like(pattern, escape="\\") for c in cols)))
-            .order_by(compliance_records.c.compliance_id))
+            .distinct()
+            .order_by(compliance_records.c.regulation_code))
     return _all(stmt)
 
 

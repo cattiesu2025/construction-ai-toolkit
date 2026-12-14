@@ -138,6 +138,16 @@ class TestCompliance:
         results = compliance.lookup_regulation("xyzzy_nonexistent")
         assert results == []
 
+    def test_lookup_regulation_returns_no_project_data(self):
+        # Not project-scoped in authz, so it must not leak other projects' status.
+        # "fire" matches regulations recorded on several projects.
+        results = compliance.lookup_regulation("fire")
+        assert results
+        for r in results:
+            assert set(r) == {"regulation_code", "regulation_name", "category"}
+        codes = [r["regulation_code"] for r in results]
+        assert len(codes) == len(set(codes)), "one row per regulation, not per project"
+
 
 class TestDefects:
     def test_find_by_type_structural(self):

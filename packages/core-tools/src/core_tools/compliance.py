@@ -42,15 +42,16 @@ def check_compliance(project_id: str) -> dict[str, Any]:
 
 
 def lookup_regulation(keyword: str) -> list[dict[str, Any]]:
-    """Search compliance records for regulations matching a keyword."""
-    results = []
-    for row in data_layer.search_regulations(keyword):
-        results.append({
+    """Search the regulation register (code, name, category) by keyword.
+
+    Not project-scoped (authz TOOL_SCOPE is None), so it returns no project
+    data; a project's compliance status comes from check_compliance, which is.
+    """
+    return [
+        {
             "regulation_code": row["regulation_code"],
             "regulation_name": row["regulation_name"],
             "category": row["category"],
-            "project_id": row["project_id"],
-            "status": row["status"],
-            "responsible_party": row["responsible_party"],
-        })
-    return results
+        }
+        for row in data_layer.search_regulations(keyword)
+    ]

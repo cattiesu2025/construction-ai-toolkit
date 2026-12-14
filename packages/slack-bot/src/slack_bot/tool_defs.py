@@ -68,7 +68,8 @@ ALL_TOOLS: list[dict] = [
     },
     {
         "name": "lookup_regulation",
-        "description": "Search compliance records for regulations matching a keyword.",
+        "description": ("Search the regulation register by keyword: returns code, name and category of "
+                        "matching regulations. No project status; use check_compliance for that."),
         "input_schema": {
             "type": "object",
             "properties": {
