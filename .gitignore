@@ -19,6 +19,7 @@ data/*.db
 
 # Web app (web/)
 node_modules/
+*.tsbuildinfo
 
 # Regulation source PDFs (download from the ABCB; not redistributed here)
 data/raw/

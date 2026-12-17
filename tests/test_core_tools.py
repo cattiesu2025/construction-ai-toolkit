@@ -33,7 +33,7 @@ class TestDataLayer:
         from core_tools import db
         monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'missing.db'}")
         with pytest.raises(db.DatabaseNotInitialised, match="construction-db init"):
-            data_layer.list_project_ids()
+            data_layer.ratio_quantiles("piling")  # benchmarks live in this service's database
 
 
 class TestSchedule:

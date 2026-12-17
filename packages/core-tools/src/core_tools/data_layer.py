@@ -1,8 +1,12 @@
-"""Data access layer: parameterised SQL queries over the construction database.
+"""Data access layer for the tools: one function per question a tool asks.
 
-Every function filters in the database (WHERE project_id = :id ...) instead of
-loading whole tables, and returns plain dicts with JSON-friendly values
-(dates as ISO strings, numerics as float) so tool output is backend-agnostic.
+Two owners behind one interface:
+  * project data (projects, tasks, dependencies, defects, compliance) belongs to
+    the app service and comes from core_tools.project_source;
+  * benchmarks and climate belong to this service and are SQL over its own
+    database (DATABASE_URL).
+Every function returns plain dicts with JSON-friendly values (dates as ISO
+strings, numerics as float), whichever source served them.
 """
 from __future__ import annotations
 
@@ -10,13 +14,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
-from sqlalchemy import Select, func, or_, select
+from sqlalchemy import Select, select
 
-from core_tools import db
-from core_tools.schema import (
-    climate_rain_days, compliance_records, defects, duration_ratio_quantiles,
-    historical_delays, projects, task_dependencies, tasks,
-)
+from core_tools import db, project_source
+from core_tools.schema import climate_rain_days, duration_ratio_quantiles, historical_delays
 
 
 def _plain(value: Any) -> Any:
@@ -37,117 +38,100 @@ def _one(stmt: Select) -> dict[str, Any] | None:
     return rows[0] if rows else None
 
 
-# ---------------------------------------------------------------- projects
+# ---------------------------------------------------------------- project data
+# Owned by the app service; read through core_tools.project_source. Every
+# function returns fresh dicts, so callers may modify what they get.
+
+def _copy(rows) -> list[dict[str, Any]]:
+    return [dict(r) for r in rows]
+
+
+def _snap(project_id: str) -> dict[str, Any] | None:
+    return project_source.snapshot(project_id)
+
 
 def list_project_ids() -> list[str]:
-    return [r["project_id"] for r in _all(select(projects.c.project_id).order_by(projects.c.project_id))]
+    return [p["project_id"] for p in project_source.list_projects()]
 
 
 def list_projects() -> list[dict[str, Any]]:
-    return _all(select(projects).order_by(projects.c.project_id))
+    return _copy(project_source.list_projects())
 
 
 def get_project(project_id: str) -> dict[str, Any] | None:
-    return _one(select(projects).where(projects.c.project_id == project_id))
+    snap = _snap(project_id)
+    return dict(snap["project"]) if snap else None
 
-
-# ---------------------------------------------------------------- tasks
 
 def get_task(task_id: str) -> dict[str, Any] | None:
-    return _one(select(tasks).where(tasks.c.task_id == task_id))
+    rows = project_source.tasks_by_ids([task_id])
+    return dict(rows[0]) if rows else None
 
 
 def tasks_for_project(project_id: str) -> list[dict[str, Any]]:
-    return _all(select(tasks).where(tasks.c.project_id == project_id).order_by(tasks.c.task_id))
+    snap = _snap(project_id)
+    return _copy(snap["tasks"]) if snap else []
 
 
 def not_started_task_names(project_id: str, limit: int = 3) -> list[str]:
-    stmt = (
-        select(tasks.c.task_name)
-        .where(tasks.c.project_id == project_id, tasks.c.actual_progress_pct == 0)
-        .order_by(tasks.c.task_id)
-        .limit(limit)
-    )
-    return [r["task_name"] for r in _all(stmt)]
+    return [t["task_name"] for t in tasks_for_project(project_id) if t["actual_progress_pct"] == 0][:limit]
 
 
 def tasks_by_ids(task_ids: list[str]) -> dict[str, dict[str, Any]]:
     if not task_ids:
         return {}
-    return {r["task_id"]: r for r in _all(select(tasks).where(tasks.c.task_id.in_(task_ids)))}
+    return {r["task_id"]: dict(r) for r in project_source.tasks_by_ids(task_ids)}
 
 
 def task_edges(task_id: str) -> tuple[list[str], list[str]]:
     """(predecessor ids, successor ids) of a task, each sorted."""
-    preds = _all(select(task_dependencies.c.predecessor_id)
-                 .where(task_dependencies.c.successor_id == task_id)
-                 .order_by(task_dependencies.c.predecessor_id))
-    succs = _all(select(task_dependencies.c.successor_id)
-                 .where(task_dependencies.c.predecessor_id == task_id)
-                 .order_by(task_dependencies.c.successor_id))
-    return [r["predecessor_id"] for r in preds], [r["successor_id"] for r in succs]
+    task = get_task(task_id)
+    if task is None:
+        return [], []
+    edges = edges_for_project(task["project_id"])
+    preds = sorted(p for p, s in edges if s == task_id)
+    succs = sorted(s for p, s in edges if p == task_id)
+    return preds, succs
 
 
 def edges_for_project(project_id: str) -> list[tuple[str, str]]:
     """All (predecessor, successor) edges whose successor belongs to the project."""
-    stmt = (select(task_dependencies.c.predecessor_id, task_dependencies.c.successor_id)
-            .join(tasks, tasks.c.task_id == task_dependencies.c.successor_id)
-            .where(tasks.c.project_id == project_id)
-            .order_by(task_dependencies.c.predecessor_id, task_dependencies.c.successor_id))
-    return [(r["predecessor_id"], r["successor_id"]) for r in _all(stmt)]
+    snap = _snap(project_id)
+    return sorted(tuple(e) for e in snap["dependencies"]) if snap else []
 
-
-# ---------------------------------------------------------------- defects
 
 def defects_for_project(project_id: str, defect_type: str | None = None) -> list[dict[str, Any]]:
-    stmt = select(defects).where(defects.c.project_id == project_id)
-    if defect_type is not None:
-        stmt = stmt.where(defects.c.defect_type == defect_type)
-    return _all(stmt.order_by(defects.c.defect_id))
+    snap = _snap(project_id)
+    rows = snap["defects"] if snap else []
+    return _copy(r for r in rows if defect_type is None or r["defect_type"] == defect_type)
 
 
 def defect_summary(project_id: str) -> dict[str, Any]:
-    """Aggregates computed in SQL: totals, open count, cost, count per severity."""
-    with db.connect() as conn:
-        total, open_, cost = conn.execute(
-            select(
-                func.count(),
-                func.count().filter(defects.c.status == "open"),
-                func.coalesce(func.sum(defects.c.cost_to_fix_aud), 0),
-            ).where(defects.c.project_id == project_id)
-        ).one()
-        by_sev = dict(conn.execute(
-            select(defects.c.severity, func.count())
-            .where(defects.c.project_id == project_id)
-            .group_by(defects.c.severity)
-        ).all())
-    return {"total": total, "open": open_, "cost": float(cost), "by_severity": by_sev}
+    """Totals, open count, cost and count per severity."""
+    rows = defects_for_project(project_id)
+    by_sev: dict[str, int] = {}
+    for r in rows:
+        by_sev[r["severity"]] = by_sev.get(r["severity"], 0) + 1
+    return {
+        "total": len(rows),
+        "open": sum(1 for r in rows if r["status"] == "open"),
+        "cost": float(sum(r["cost_to_fix_aud"] for r in rows)),
+        "by_severity": by_sev,
+    }
 
-
-# ---------------------------------------------------------------- compliance
 
 def compliance_for_project(project_id: str) -> list[dict[str, Any]]:
-    return _all(select(compliance_records)
-                .where(compliance_records.c.project_id == project_id)
-                .order_by(compliance_records.c.compliance_id))
+    snap = _snap(project_id)
+    return _copy(snap["compliance"]) if snap else []
 
 
 def search_regulations(keyword: str) -> list[dict[str, Any]]:
     """Distinct regulations (code, name, category) matching a keyword.
 
     Reference data only: the search is not project-scoped, so it must never
-    return per-project columns (project_id, status, ...) from compliance_records.
+    return per-project columns (project_id, status, ...) from compliance records.
     """
-    # Escape LIKE wildcards so user input is matched literally.
-    escaped = keyword.lower().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
-    pattern = f"%{escaped}%"
-    cols = (compliance_records.c.regulation_code, compliance_records.c.regulation_name,
-            compliance_records.c.category)
-    stmt = (select(*cols)
-            .where(or_(*(func.lower(c).like(pattern, escape="\\") for c in cols)))
-            .distinct()
-            .order_by(compliance_records.c.regulation_code))
-    return _all(stmt)
+    return _copy(project_source.regulation_register(keyword))
 
 
 # ---------------------------------------------------------------- history

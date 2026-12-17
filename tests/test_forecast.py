@@ -3,7 +3,7 @@ from datetime import date
 
 import pytest
 
-from core_tools import authz, forecast
+from core_tools import forecast
 from core_tools.dslib_backtest import parse_lag_days, parse_predecessors
 
 D = date(2025, 1, 6)  # Monday
@@ -97,11 +97,6 @@ class TestForecastProject:
 
     def test_unknown_project(self):
         assert "error" in forecast.forecast_project("PRJ-999")
-
-    def test_access_policy(self):
-        assert "forecast_project" in authz.ROLE_TOOLS["pm"]
-        assert "forecast_project" not in authz.ROLE_TOOLS["worker"]  # shows every crew's tasks
-        assert authz.TOOL_SCOPE["forecast_project"] == "project"
 
 
 class TestBacktestParsers:

@@ -44,7 +44,7 @@ def check_compliance(project_id: str) -> dict[str, Any]:
 def lookup_regulation(keyword: str) -> list[dict[str, Any]]:
     """Search the regulation register (code, name, category) by keyword.
 
-    Not project-scoped (authz TOOL_SCOPE is None), so it returns no project
+    Not project-scoped (TOOL_SCOPE is null in the app service's policy), so it returns no project
     data; a project's compliance status comes from check_compliance, which is.
     """
     return [

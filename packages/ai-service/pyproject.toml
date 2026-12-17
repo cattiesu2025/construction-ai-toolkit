@@ -1,0 +1,23 @@
+[project]
+name = "construction-ai-service"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "python-dotenv>=1.0",
+    "core-tools",
+]
+
+[tool.uv.sources]
+core-tools = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_service"]
+
+[project.scripts]
+construction-ai-service = "ai_service.app:main"

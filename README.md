@@ -10,25 +10,58 @@ Built to demonstrate production-grade Agent, MCP Server, and Slack Bot engineeri
 | **B: Construction MCP Server** | Protocol-layer abstraction, Tool/Resource/Prompt primitives, Bearer auth | `uv run construction-mcp` | Docker (HTTP) |
 | **C: Slack Bot** | Interactive Claude API tool use, role-based access control | `uv run run-slack-bot` | Docker (Worker) |
 
-All three surfaces share a single `core-tools` business-logic package — written once, consumed three times. User-facing surfaces (Slack, MCP) also share one **authorization layer** (`core_tools.authz`), so the access policy is defined once and enforced identically everywhere.
+All surfaces share a single `core-tools` business-logic package, served by the AI service. User-facing surfaces (web, Slack, MCP) all go through one **app service** (`web/api`) that owns users and project data and decides every access, so the policy is defined once and enforced identically everywhere.
 
 ---
 
 ## Architecture
 
+Two services, each owning its own database; every user-facing surface goes through one gateway.
+
+```
+ Web (React)   Slack bot   MCP clients (Claude Desktop / Code / Cursor)
+      │  JWT        │ service token +          │ Bearer API key
+      │             │ X-On-Behalf-Of           │
+      ▼             ▼                          ▼
+ ┌────────────────────────────────────────────────────────────┐
+ │ App service — web/api (NestJS)        DB: construction_app │
+ │  projects · tasks · dependencies · defects · compliance    │
+ │  users · project scope · API keys · audit log              │
+ │  ▸ authenticates every caller, decides every permission    │
+ │  ▸ /api/tools/:name  tool gateway: authorize → run → scope → audit
+ │  ▸ /api/internal/*   read-only project data for the AI service
+ └──────────┬──────────────────────────────────▲──────────────┘
+   X-Service-Token                     INTERNAL_API_TOKEN
+            ▼                                  │
+ ┌────────────────────────────────────────────────────────────┐
+ │ AI service — packages/ai-service (FastAPI) DB: construction_ai
+ │  delay benchmarks · climate · duration quantiles ·         │
+ │  regulation corpus + embeddings                            │
+ │  ▸ runs the analysis tools (core-tools) and /insights      │
+ │  ▸ never sees users or permissions                         │
+ └────────────────────────────────────────────────────────────┘
+```
+
 ```
 construction-ai-toolkit/
+├── web/
+│   ├── api/                 # App service: NestJS + Prisma (schema, migrations, seed), policy, gateway
+│   └── client/              # Site Control web app (React + Vite)
 ├── packages/
-│   ├── core-tools/          # Shared business logic, SQL data layer + migrations, authz / audit
+│   ├── core-tools/          # Analysis tools, AI database (Alembic), project_source, app_client
+│   ├── ai-service/          # FastAPI wrapper: POST /tools/{name}, POST /insights/{id}
 │   ├── delay-agent/         # Project A — proactive daily scheduled agent
 │   ├── mcp-server/          # Project B — MCP server for Claude Desktop / Cursor
 │   └── slack-bot/           # Project C — interactive Slack bot with role-based access
-├── config/users.json        # Users, roles, project/crew scope, hashed API keys
-├── data/                    # Sample dataset (CSV/JSON) seeded into the database
-├── docker-compose.yml       # PostgreSQL + MCP server (+ Slack bot) local stack
+├── config/users.json        # Initial users loaded by the app service's seed
+├── data/                    # Sample dataset (CSV/JSON) and reference data
+├── docker/initdb/           # Creates the second database in the Postgres container
+├── docker-compose.yml       # db + api + ai-service + client + MCP server (+ Slack bot)
 ├── evals/                   # 20-case eval suite with LLM-as-judge
-└── tests/                   # unit + HTTP integration tests
+└── tests/                   # Python unit + HTTP integration tests (web/api has its own Jest suite)
 ```
+
+Why split this way: the data people edit (tasks, permissions) and the data models are trained or tuned on (benchmarks, regulation embeddings) change for different reasons, at different rates, with different migration tools — Prisma Migrate for the app, Alembic for the AI side. Access control lives in exactly one place, next to the data it protects, so no Python process can be misconfigured into leaking a project.
 
 ### Project A — Delay Detection Agent
 
@@ -130,18 +163,19 @@ flowchart TD
 
 ```
 Claude Desktop / Cursor / Claude Code
-        ↓ stdio (local, identity = MCP_USER_ID)
+        ↓ stdio (local, identity = MCP_API_KEY)
         ↓ OR streamable-http + Authorization: Bearer <api key>
-  Construction MCP Server
-  ├── Auth: API key → user (SHA-256 hashed at rest), 401 + RFC 9728 metadata otherwise
-  ├── tools/list filtered per role; every call / resource / prompt authorized
+  Construction MCP Server  (no data, no user list)
+  ├── Auth: key checked by the app service (/api/auth/me), 401 + RFC 9728 metadata otherwise
+  ├── tools/list filtered to the caller's tools; every call / resource / prompt goes
+  │   through the app service's gateway with the caller's key
   ├── Tools (9):     list_projects, find_defects_by_type, check_compliance, lookup_regulation,
   │                  get_schedule_data, analyze_progress_gap, forecast_project,
   │                  search_regulations, get_regulation_clause
   ├── Resources (4): project://{id}, schedule://{id}, compliance://{id}, regulation://{clause_id}
   └── Prompts (2):   daily_report_template, risk_assessment_template
         ↓
-  core-tools package (shared with Projects A & C)
+  App service gateway → AI service (core-tools)
 ```
 
 Transport is selected automatically: stdio when run locally, `streamable-http` when `PORT` is set. HTTP mode **always** requires a Bearer API key — there is no unauthenticated HTTP mode.
@@ -153,7 +187,7 @@ User @mentions bot in Slack
         ↓ Socket Mode (no public URL needed)
   slack-bolt App
         ↓
-  Slack ID → user (config/users.json: admin / pm / worker)
+  Slack ID → user (app service, via service token + X-On-Behalf-Of)
         ↓
   LLM provider (BOT_MODEL: Claude or local) + role-filtered tool definitions
         ↓ Tool Use loop
@@ -173,44 +207,30 @@ User @mentions bot in Slack
 
 ---
 
-## Access Control (shared by Slack bot and MCP server)
+## Access Control (one gateway for every surface)
 
-Every user-initiated tool call goes through `core_tools.authz.guarded_call`, which runs three checks and writes an audit event either way:
+The app service (`web/api`) decides every access, for the web app, the Slack bot and the MCP server alike. Policy is code in `web/api/src/domain/policy.ts`; users, their projects and API keys are rows in `construction_app`. Each agent tool call goes through `POST /api/tools/:name`:
 
-1. **Authentication** — Slack user ID or MCP API key / `MCP_USER_ID` must map to an enabled user in `config/users.json`. Unknown → denied (fail closed).
+1. **Authentication** — a web JWT, a personal API key (`cat_…`, SHA-256 at rest), or the Slack bot's service token acting for a linked Slack user. The user is re-read from the database on every request, so disabling a user or revoking a key takes effect at once. Unknown → 401 (fail closed).
 2. **Role permission (RBAC)** — the role must allow the tool.
-3. **Data scope** — `project_id` / `task_id` must be in the user's assigned projects; workers only see tasks of their own crew (schedule results are filtered and totals recomputed so other crews' data doesn't leak).
+3. **Data scope** — `project_id` / `task_id` must be in the user's projects; the tool then runs on the AI service, and the result is filtered (other projects dropped from `list_projects`, other crews' tasks from a worker's schedule, totals recomputed).
+4. **Audit** — every decision, allowed or denied, is a row in `audit_events` (web Audit page, `GET /api/audit`).
 
 | Tool | admin | pm | worker |
 |------|-------|----|--------|
 | Schedule & progress | ✅ all projects | ✅ assigned projects | ✅ assigned projects, own crew only |
-| Defects | ✅ | ✅ assigned projects | — |
-| Compliance / regulations | ✅ | ✅ assigned projects | — |
+| Defects, compliance, forecast | ✅ | ✅ assigned projects | — |
+| Regulation search (public law) | ✅ | ✅ | ✅ |
 
-The LLM is only *offered* the tools a role allows, but that is a UX nicety, not the control: if the model (or a prompt-injected request) calls anything else, `authz` rejects it and the model receives an `Access denied` tool error.
+The LLM is only *offered* the tools a role allows, but that is a UX nicety, not the control: if the model (or a prompt-injected request) calls anything else, the gateway rejects it and the model receives an `Access denied` tool error.
 
-**Users** (`config/users.json`, path overridable with `USERS_FILE`; reloaded on change):
-
-```json
-{ "id": "bob.worker", "role": "worker", "crew": "Alpha Crew",
-  "projects": ["PRJ-001"], "slack_id": "UWORKER01", "api_key_sha256": ["…"] }
-```
-
-Set `"disabled": true` to revoke a user (and all their API keys) immediately.
-
-**Issue an MCP API key** (printed once; only its SHA-256 hash is stored):
+**Users and keys** are managed on the web Permissions page (admins), or:
 
 ```bash
-uv run construction-mcp-keygen sarah.chen
+npm run keygen --workspace api -- sarah.chen   # in web/: prints a key once; only its hash is stored
 ```
 
-**Audit log** — one JSON line per decision in `logs/audit.jsonl` (`AUDIT_LOG_FILE`, or `-` for stderr):
-
-```json
-{"ts": "…", "surface": "mcp", "user_id": "bob.worker", "role": "worker", "action": "tool",
- "target": "check_compliance", "args": {"project_id": "PRJ-001"}, "decision": "deny",
- "reason": "role 'worker' may not call 'check_compliance'", "duration_ms": null, "result_size": null}
-```
+`config/users.json` only seeds the first users into an empty database.
 
 ---
 
@@ -226,7 +246,7 @@ Construction data — budgets, defects, compliance findings — is often contrac
 - **One loop, two wire formats.** The conversation is kept as provider-neutral turns; each provider converts it (Claude: `tool_use` / batched `tool_result` blocks; Ollama: `tool_calls` / `role: tool`). Claude's own assistant content is replayed verbatim so thinking blocks stay valid.
 - **Tool calls are validated before execution** against each tool's JSON schema (missing/unknown arguments, types, enums). Invalid calls go back to the model as errors and are counted — small models make these mistakes far more often.
 - **Text-embedded tool calls are recovered.** Local models sometimes print `{"name": …, "arguments": …}` as text instead of a tool call; the Ollama provider detects this and counts it separately.
-- Authorization (Slack bot) is unchanged: tools are still offered per role and every call still goes through `core_tools.authz`.
+- Authorization (Slack bot) is unchanged: tools are still offered per role and every call still goes through the app service's gateway.
 
 ```bash
 ollama pull qwen2.5:7b && ollama serve
@@ -251,9 +271,20 @@ cp .env.example .env
 # Edit .env — fill in ANTHROPIC_API_KEY, SLACK_WEBHOOK_URL,
 #             SLACK_BOT_TOKEN, SLACK_APP_TOKEN
 
-# Create the database (SQLite at data/construction.db unless DATABASE_URL is set)
-uv run construction-db init
+# Easiest: the whole stack in Docker (see Run in Docker)
+docker compose up -d --build
+
+# Or run the services yourself against the compose database:
+docker compose up -d db
+(cd web && npm install && cp api/.env.example api/.env \
+   && npm run prisma:migrate --workspace api && npm run prisma:seed --workspace api)
+export DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction_ai
+uv run construction-db init                     # AI service database
+uv run construction-ai-service                  # :8100 (APP_API_URL, INTERNAL_API_TOKEN, AI_SERVICE_TOKEN from .env)
+(cd web && npm run dev)                         # api :3001, web :5173
 ```
+
+Without `APP_API_URL`, the Python tools read projects from the bundled sample in `data/` instead of the app service — handy for evals and offline work.
 
 ### Run Project A — Delay Agent (one-shot)
 
@@ -288,8 +319,8 @@ The judge is pinned to `JUDGE_MODEL` (default Claude Sonnet 4.6) so different ag
 ### Run Project B — MCP Server
 
 ```bash
-# Start MCP server (stdio mode) as a user from config/users.json
-MCP_USER_ID=sarah.chen uv run construction-mcp
+# Start MCP server (stdio mode) as the owner of an API key
+MCP_API_KEY=cat_… uv run construction-mcp
 
 # Or HTTP mode — every request needs Authorization: Bearer <key>
 PORT=8000 uv run construction-mcp
@@ -309,27 +340,32 @@ uv run run-slack-bot
 # @Construction Alert Bot PRJ-003 check compliance status
 ```
 
-**Setup:** Go to [api.slack.com/apps](https://api.slack.com/apps) → your app → add scopes `app_mentions:read` + `chat:write`, enable Socket Mode, subscribe to `app_mention` event. Add a user with your Slack user ID (`slack_id`) to `config/users.json`.
+**Setup:** Go to [api.slack.com/apps](https://api.slack.com/apps) → your app → add scopes `app_mentions:read` + `chat:write`, enable Socket Mode, subscribe to `app_mention` event. Then set your Slack member ID on your user in the web Permissions page. The bot needs `APP_API_URL` and `SLACK_BOT_SERVICE_TOKEN` (same value as the app service's).
 
 ### Run Tests
 
 ```bash
-uv run python -m pytest tests/ -v
+uv run python -m pytest tests/ -v     # Python: tools, AI service, MCP, Slack bot (against a fake gateway)
+(cd web && npm test)                   # App service: policy, scoping, schedule maths
 ```
 
 ---
 
 ## Database
 
-All tools read from a relational database through `core_tools.data_layer` — parameterised SQLAlchemy Core queries that filter and aggregate in the database (e.g. defect counts by severity are a `GROUP BY`, not a Python loop).
+Two databases, one per service:
+
+- **`construction_app`** (app service, Prisma Migrate: `web/api/prisma/`) — projects, tasks, task dependencies, defects, compliance records, users, project scope, API keys, audit events, with `CHECK` constraints for enums, progress 0–100, date order and no self-dependency.
+- **`construction_ai`** (AI service, Alembic: `core_tools/migrations/`) — the reference data and regulation corpus described below.
+
+The tools read project data through `core_tools.project_source`: from the app service's `/api/internal` (one snapshot per project, cached for the duration of one request or agent run), or from the bundled sample when `APP_API_URL` is unset. Reference data is read with parameterised SQLAlchemy Core queries.
 
 | | |
 |---|---|
 | Backends | **PostgreSQL** (docker compose / production) · **SQLite** (zero-setup default, tests) — chosen by `DATABASE_URL` |
-| Schema | `core_tools/schema.py`: 11 tables (8 project/reference + 3 regulation corpus) with foreign keys, `CHECK` constraints (enums, progress 0–100, date order, no self-dependency) and query-path indexes |
+| Schema | `core_tools/schema.py`: 6 tables (3 reference + 3 regulation corpus) with `CHECK` constraints and query-path indexes |
 | Migrations | Alembic (`core_tools/migrations/`); a test fails if `schema.py` and the migrations drift apart |
-| Dependencies | task graph stored as an edge table (`task_dependencies`), not a JSON file |
-| Seed data | `data/*.csv` + `task_dependencies.json`, loaded by `construction-db seed` |
+| Project data | owned by the app service; seeded there from `data/*.csv` + `task_dependencies.json` |
 | Reference data | Rebuilt from public sources, reloaded on every `init`: `historical_delays.csv` (v2 benchmark), `duration_ratio_quantiles.csv` (both DSLIB), `climate_rain_days.csv` (Open-Meteo); v1 sample kept in `data/archive/` |
 
 ```bash
@@ -338,8 +374,8 @@ uv run construction-db upgrade   # apply new migrations only
 uv run construction-db reset     # drop, migrate, reseed
 uv run construction-db current   # show applied revision
 
-# Point everything at Postgres instead of SQLite
-export DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction
+# Point the AI side at Postgres instead of SQLite
+export DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction_ai
 ```
 
 ### Delay benchmark (v2: DSLIB + local wet weather)
@@ -643,23 +679,23 @@ the NCC's licence is CC BY-ND, so its clauses are never committed.
 ## Run in Docker
 
 ```bash
-docker compose up -d --build                  # PostgreSQL + MCP server at http://localhost:8000/mcp
+docker compose up -d --build                  # db, api, ai-service, web client, MCP server
 docker compose --profile slack up -d --build  # + Slack bot (needs SLACK_* / ANTHROPIC_API_KEY in .env)
 ```
 
-Each surface also has its own Dockerfile (build from the repo root; the image needs `core-tools`, `data/` and `config/`).
+Open http://localhost:8080 for the web app (local demo login lists the seeded users). The Postgres volume's first start creates both databases; if you have a `pgdata` volume from before the split, create the second one yourself (`CREATE DATABASE construction_ai`) or `docker compose down -v` to start fresh.
 
-| Service | Type | Dockerfile | Env |
-|---------|------|-----------|-----|
-| `slack-bot` | Worker (no public port) | `packages/slack-bot/Dockerfile` | `ANTHROPIC_API_KEY`, `SLACK_BOT_TOKEN`, `SLACK_APP_TOKEN`, `DATABASE_URL` |
-| `mcp-server` | HTTP service | `packages/mcp-server/Dockerfile` | `PORT`, `MCP_PUBLIC_URL`, `DATABASE_URL`, optional `AUDIT_LOG_FILE=-` |
+| Service | Port | Dockerfile | Owns | Key env |
+|---------|------|-----------|------|---------|
+| `api` | 3001 | `web/api/Dockerfile` | `construction_app` | `DATABASE_URL`, `JWT_SECRET`, `AI_SERVICE_URL`, the three tokens |
+| `ai-service` | 8100 | `packages/ai-service/Dockerfile` | `construction_ai` | `DATABASE_URL`, `APP_API_URL`, `INTERNAL_API_TOKEN`, `AI_SERVICE_TOKEN` |
+| `client` | 8080 | `web/client/Dockerfile` | — | nginx, proxies `/api` to `api` |
+| `mcp-server` | 8000 | `packages/mcp-server/Dockerfile` | — | `APP_API_URL`, `PORT`, `MCP_PUBLIC_URL` |
+| `slack-bot` | — | `packages/slack-bot/Dockerfile` | — | `APP_API_URL`, `SLACK_BOT_SERVICE_TOKEN`, `SLACK_*`, model keys |
 
-```bash
-docker build -f packages/mcp-server/Dockerfile -t construction-mcp .
-docker run -p 8000:8000 -e PORT=8000 construction-mcp
-```
+The compose file has local-only defaults for `INTERNAL_API_TOKEN`, `AI_SERVICE_TOKEN`, `SLACK_BOT_SERVICE_TOKEN` and `JWT_SECRET`; set real values in `.env` anywhere else.
 
-Clients connect to `http://<host>:8000/mcp` with header `Authorization: Bearer <api key>`, e.g. Claude Code:
+MCP clients connect to `http://<host>:8000/mcp` with header `Authorization: Bearer <api key>`, e.g. Claude Code:
 
 ```bash
 claude mcp add --transport http construction http://localhost:8000/mcp --header "Authorization: Bearer cat_…"
@@ -669,9 +705,10 @@ claude mcp add --transport http construction http://localhost:8000/mcp --header 
 
 ## Claude Desktop / Claude Code Integration (Local)
 
-The recommended way to use the MCP server: Claude launches it over stdio on your
-machine, so there is no server to host, no public URL and no API key. (Claude.ai
-on the web can only reach a public HTTPS endpoint — see Deployment.)
+Claude can launch the MCP server over stdio on your machine, so there is no MCP
+server to host and no public URL. It still needs the app service running (it holds
+the data and decides access) and an API key to act with. (Claude.ai on the web can
+only reach a public HTTPS endpoint — see Deployment.)
 
 Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
 
@@ -684,24 +721,22 @@ Add to `~/Library/Application Support/Claude/claude_desktop_config.json`:
         "--directory", "/absolute/path/to/construction-ai-toolkit",
         "run", "--package", "construction-mcp-server", "construction-mcp"
       ],
-      "env": { "MCP_USER_ID": "admin", "AS_OF_DATE": "2024-09-30",
-               "REGULATION_REWRITE_MODEL": "ollama:qwen2.5:7b" }
+      "env": { "MCP_API_KEY": "cat_…", "APP_API_URL": "http://localhost:3001" }
     }
   }
 }
 ```
 
 - `command`: use the full path from `which uv` — Claude Desktop does not inherit your shell's `PATH`.
-- `MCP_USER_ID`: whose permissions the session has (`config/users.json`). `admin` sees every project; `sarah.chen` (pm) only PRJ-001. Without it every call is denied.
-- `AS_OF_DATE`: the MCP server does not read `.env`, so pin "today" to the sample-data snapshot here; otherwise every task looks years late.
-- `REGULATION_REWRITE_MODEL`: turns on query rewriting for `search_regulations` (same reason: no `.env` here). Leave it out to search the question as asked.
+- `MCP_API_KEY`: whose permissions the session has — issue a key on the web Permissions page. An admin's key sees every project; `sarah.chen` (pm) only PRJ-001. Without it every call is denied.
+- `APP_API_URL`: the app service. "Today" (`AS_OF_DATE`) and query rewriting (`REGULATION_REWRITE_MODEL`) are now set on the app and AI services, not here.
 
 Restart Claude Desktop → the tools that user's role allows appear in the tool menu.
 
 Claude Code (registered for this project only):
 
 ```bash
-claude mcp add -s local construction -e MCP_USER_ID=admin -e AS_OF_DATE=2024-09-30 -- "$(which uv)" --directory "$PWD" run --package construction-mcp-server construction-mcp
+claude mcp add -s local construction -e MCP_API_KEY=cat_… -e APP_API_URL=http://localhost:3001 -- "$(which uv)" --directory "$PWD" run --package construction-mcp-server construction-mcp
 ```
 
 **Example prompts after connecting:**
@@ -861,16 +896,24 @@ System prompt marked `cache_control: ephemeral` — saves ~85% tokens on repeate
 ## Project Structure
 
 ```
+web/api/src/
+├── domain/policy.ts   # Roles, web actions, agent tools, scope checks, result scoping
+├── auth/              # Guard (JWT / API key / Slack service / internal token), users, keys
+├── ai/                # Tool gateway (/api/tools) and AI service client
+├── internal/          # /api/internal — project data for the AI service
+├── projects/ tasks/ users/ audit/
+web/api/prisma/        # schema.prisma, migrations/, seed.ts
+
 packages/core-tools/src/core_tools/
-├── authz.py           # Principal, user directory, RBAC + project/crew scope, guarded_call
-├── audit.py           # JSON-lines audit trail
-├── registry.py        # Tool name → function (single source for all surfaces)
-├── db.py              # Engine from DATABASE_URL (Postgres / SQLite)
-├── schema.py          # Tables, FKs, CHECK constraints, indexes
+├── registry.py        # Tool name → function (what the AI service exposes)
+├── project_source.py  # Project data: app service /api/internal, or the bundled sample
+├── app_client.py      # Client for the app service's tool gateway (Slack bot, MCP server)
+├── db.py              # Engine from DATABASE_URL (Postgres / SQLite) — AI database
+├── schema.py          # Reference + regulation tables, CHECK constraints, indexes
 ├── migrations/        # Alembic env + versions/
-├── data_layer.py      # Parameterised SQL queries → plain dicts
+├── data_layer.py      # Project reads (via project_source) + reference SQL → plain dicts
 ├── llm.py             # Provider layer (Claude / Ollama), tool-call validation, shared tool-use loop
-├── seed.py            # Load sample CSV/JSON dataset
+├── seed.py            # Load reference data (benchmarks, climate, quantiles)
 ├── dbcli.py           # construction-db CLI (init / upgrade / seed / reset)
 ├── dependencies.py    # get_task_dependencies (cascade risk)
 ├── schedule.py        # get_schedule_data, analyze_progress_gap
@@ -880,6 +923,9 @@ packages/core-tools/src/core_tools/
 ├── defects.py         # find_by_type, get_all_for_project
 └── regulations/       # RAG: parse_legislation / chunk / embed / store / rewrite / rerank / search / cli
 
+packages/ai-service/src/ai_service/
+└── app.py             # FastAPI: POST /tools/{name}, POST /insights/{id}, service-token auth
+
 packages/delay-agent/src/delay_agent/
 ├── agent.py           # Main tool-use loop with iteration safeguard
 ├── prompts.py         # System prompt
@@ -888,16 +934,15 @@ packages/delay-agent/src/delay_agent/
 └── config.py          # .env loader
 
 packages/mcp-server/src/construction_mcp/
-├── server.py          # SecureFastMCP: auth, per-role tool list, guarded primitives, keygen CLI
-├── tools.py           # MCP tool wrappers
-├── resources.py       # project://, schedule://, compliance:// handlers
+├── server.py          # SecureFastMCP: key auth via app service, per-user tool list, tools → gateway
+├── resources.py       # Markdown renderers for project://, schedule://, compliance://, regulation://
 └── prompts.py         # daily_report, risk_assessment templates
 
 packages/slack-bot/src/slack_bot/
 ├── bot.py             # Slack App entry point (Socket Mode)
 ├── handler.py         # Claude API agentic loop
-├── dispatcher.py      # Tool execution via core_tools.authz
+├── dispatcher.py      # Tool execution via the app service's gateway
 ├── tool_defs.py       # Anthropic tool schemas + role filter
-├── roles.py           # Slack user ID → Principal (shared user directory)
+├── roles.py           # Slack user ID → app service identity
 └── config.py          # .env loader
 ```

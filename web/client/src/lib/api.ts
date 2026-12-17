@@ -10,6 +10,7 @@ export interface Me {
   projects: '*' | string[];
   crew: string | null;
   actions: string[];
+  agentTools: string[];
 }
 
 export interface Meta {
@@ -98,10 +99,49 @@ export interface Compliance {
 export interface ProjectDetail extends Omit<ProjectSummary, 'taskCount' | 'completedTasks' | 'overdueTasks' | 'criticalOverdue' | 'openDefects' | 'compliance'> {
   asOfDate: string;
   scopedToCrew: string | null;
+  canSeeInsights: boolean;
   tasks: Task[];
   dependencies: Dependency[];
   defects: Defect[] | null;
   compliance: Compliance[] | null;
+}
+
+export interface Finding {
+  source: string;
+  severity: string;
+  rule: string;
+  summary: string;
+  task_id: string | null;
+}
+
+export interface Insights {
+  assessment: {
+    severity: string;
+    should_alert: boolean;
+    planned_finish: string | null;
+    forecast_finish: string | null;
+    project_slip_days: number | null;
+    critical_path: string[];
+    findings: Finding[];
+  };
+  forecast: {
+    project_finish: { p10: string; p50: string; p80: string; p90: string };
+    planned_finish: string;
+    prob_finish_by_planned: number;
+    prob_late_beyond_tolerance: number;
+    late_tolerance_days: number;
+    runs: number;
+    method: string;
+    drivers: { task_id: string; task_name: string; status: string; finish_p50: string; criticality_index: number }[];
+  } | null;
+}
+
+export interface ApiKeyRow {
+  id: number;
+  label: string | null;
+  createdAt: string;
+  lastUsedAt: string | null;
+  revoked: boolean;
 }
 
 export interface UserRow {
@@ -110,12 +150,24 @@ export interface UserRow {
   role: Role;
   projects: '*' | string[];
   crew: string | null;
-  slackLinked: boolean;
-  apiKeys: number;
+  slackId: string | null;
   disabled: boolean;
+  apiKeys: ApiKeyRow[];
+}
+
+export interface UserUpdate {
+  id?: string;
+  name?: string;
+  role?: Role;
+  allProjects?: boolean;
+  projects?: string[];
+  crew?: string | null;
+  slackId?: string | null;
+  disabled?: boolean;
 }
 
 export interface AuditEvent {
+  id: number;
   ts: string;
   surface: string;
   user_id: string | null;
@@ -165,8 +217,9 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
 export const api = {
   meta: () => request<Meta>('GET', '/meta'),
   devUsers: () => request<{ id: string; name: string; role: Role }[]>('GET', '/auth/dev-users'),
-  login: (userId: string, apiKey?: string) =>
-    request<{ token: string; user: Me }>('POST', '/auth/login', { userId, ...(apiKey ? { apiKey } : {}) }),
+  devLogin: (userId: string) => request<{ token: string; user: Me }>('POST', '/auth/dev-login', { userId }),
+  login: (apiKey: string) => request<{ token: string; user: Me }>('POST', '/auth/login', { apiKey }),
+  insights: (id: string) => request<Insights>('GET', `/projects/${id}/insights`),
   me: () => request<Me>('GET', '/auth/me'),
   projects: () => request<ProjectSummary[]>('GET', '/projects'),
   project: (id: string) => request<ProjectDetail>('GET', `/projects/${id}`),
@@ -177,8 +230,17 @@ export const api = {
     request<Dependency>('POST', `/projects/${projectId}/dependencies`, dep),
   removeDependency: (projectId: string, dep: Dependency) =>
     request<{ deleted: boolean }>('DELETE', `/projects/${projectId}/dependencies/${dep.predecessorId}/${dep.successorId}`),
-  users: () => request<{ users: UserRow[]; crews: string[] }>('GET', '/users'),
-  createUser: (body: Partial<UserRow>) => request<UserRow>('POST', '/users', body),
-  updateUser: (id: string, body: Partial<UserRow>) => request<UserRow>('PATCH', `/users/${id}`, body),
-  audit: (limit = 200) => request<AuditEvent[]>('GET', `/audit?limit=${limit}`),
+  users: () =>
+    request<{ users: UserRow[]; crews: string[]; projects: { projectId: string; projectName: string }[] }>('GET', '/users'),
+  createUser: (body: UserUpdate) => request<UserRow>('POST', '/users', body),
+  updateUser: (id: string, body: UserUpdate) => request<UserRow>('PATCH', `/users/${id}`, body),
+  issueApiKey: (id: string, label?: string) =>
+    request<{ id: number; key: string }>('POST', `/users/${id}/api-keys`, label ? { label } : {}),
+  revokeApiKey: (id: string, keyId: number) => request<{ revoked: number }>('DELETE', `/users/${id}/api-keys/${keyId}`),
+  audit: (filter: { surface?: string; decision?: string } = {}, limit = 300) => {
+    const q = new URLSearchParams({ limit: String(limit) });
+    if (filter.surface) q.set('surface', filter.surface);
+    if (filter.decision) q.set('decision', filter.decision);
+    return request<AuditEvent[]>('GET', `/audit?${q}`);
+  },
 };

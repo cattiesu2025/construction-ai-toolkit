@@ -3,7 +3,7 @@ import sys
 from pathlib import Path
 
 root = Path(__file__).parent
-for pkg in ["core-tools", "delay-agent", "mcp-server", "slack-bot"]:
+for pkg in ["core-tools", "delay-agent", "mcp-server", "slack-bot", "ai-service"]:
     src = str(root / "packages" / pkg / "src")
     if src not in sys.path:
         sys.path.insert(0, src)
@@ -34,33 +34,11 @@ def _test_database(tmp_path_factory):
         os.environ["DATABASE_URL"] = previous
 
 
-@pytest.fixture(autouse=True)
-def _audit_to_tmp(tmp_path, monkeypatch):
-    """Keep test runs from writing to the real audit log."""
-    monkeypatch.setenv("AUDIT_LOG_FILE", str(tmp_path / "audit.jsonl"))
-    return tmp_path / "audit.jsonl"
-
-
-TEST_USERS = {
-    "users": [
-        {"id": "admin", "name": "Admin", "role": "admin", "projects": "*", "slack_id": "UADMIN001"},
-        {"id": "pm1", "name": "Sarah", "role": "pm", "projects": ["PRJ-001"], "slack_id": "UPM000001"},
-        {"id": "worker1", "name": "Bob", "role": "worker", "crew": "Alpha Crew",
-         "projects": ["PRJ-001"], "slack_id": "UWORKER01"},
-        {"id": "gone", "name": "Ex", "role": "admin", "projects": "*", "slack_id": "UGONE0001",
-         "disabled": True},
-    ]
-}
-
-
-@pytest.fixture
-def users_file(tmp_path):
-    path = tmp_path / "users.json"
-    path.write_text(json.dumps(TEST_USERS))
-    return path
-
-
-@pytest.fixture
-def directory(users_file):
-    from core_tools.authz import UserDirectory
-    return UserDirectory(users_file)
+@pytest.fixture(scope="session", autouse=True)
+def _project_fixture():
+    """Project data from the bundled sample (data/), never a running app service,
+    even if the developer's .env sets APP_API_URL."""
+    from core_tools import project_source
+    project_source.set_source(project_source.FixtureProjectSource())
+    yield
+    project_source.set_source(None)

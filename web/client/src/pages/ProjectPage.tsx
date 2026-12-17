@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Gantt } from '../components/Gantt';
+import { InsightsPanel } from '../components/InsightsPanel';
 import { StatusBadge } from '../components/StatusBadge';
 import { TaskDrawer, type TaskDraft } from '../components/TaskDrawer';
 import { WorkflowGraph } from '../components/WorkflowGraph';
@@ -14,6 +15,7 @@ const TABS = [
   { id: 'workflow', label: 'Workflow' },
   { id: 'tasks', label: 'Tasks' },
   { id: 'risk', label: 'Defects & compliance' },
+  { id: 'insights', label: 'AI forecast' },
 ] as const;
 type TabId = (typeof TABS)[number]['id'];
 
@@ -76,7 +78,7 @@ export default function ProjectPage() {
 
       <div className="flex items-end justify-between border-b border-line mt-6">
         <nav className="flex gap-1">
-          {TABS.filter((t) => t.id !== 'risk' || p.defects).map((t) => (
+          {TABS.filter((t) => (t.id !== 'risk' || p.defects) && (t.id !== 'insights' || p.canSeeInsights)).map((t) => (
             <button key={t.id} onClick={() => setParams({ tab: t.id })}
               className={`px-3 py-2 text-sm -mb-px border-b-2 ${tab === t.id ? 'border-hivis font-medium' : 'border-transparent text-stone-500 hover:text-ink'}`}>
               {t.label}
@@ -94,6 +96,7 @@ export default function ProjectPage() {
         )}
         {tab === 'tasks' && <TaskTable tasks={p.tasks} onSelect={setOpen} />}
         {tab === 'risk' && <RiskTab p={p} />}
+        {tab === 'insights' && p.canSeeInsights && <InsightsPanel projectId={p.projectId} />}
       </div>
 
       {open && (

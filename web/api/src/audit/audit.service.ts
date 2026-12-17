@@ -1,85 +1,77 @@
-import { Global, Injectable, Module } from '@nestjs/common';
-import { appendFile, mkdir, readFile } from 'node:fs/promises';
-import { dirname } from 'node:path';
-import { appConfig } from '../config';
+import { Global, Injectable, Logger, Module } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import type { Principal } from '../domain/policy';
+import { PrismaService } from '../prisma/prisma.service';
 
-export interface AuditEvent {
-  ts: string;
+export interface AuditInput {
   surface: string;
-  user_id: string | null;
-  role: string | null;
+  principal: Principal | null;
+  /** "tool" | "web" | "auth" | "resource" | "prompt" */
   action: string;
   target: string;
   args: Record<string, unknown>;
   decision: 'allow' | 'deny' | 'error';
-  reason: string | null;
-  duration_ms: number | null;
-  result_size: number | null;
+  reason?: string | null;
+  durationMs?: number | null;
+  resultSize?: number | null;
 }
 
 /**
- * Appends to the same JSONL audit trail as core_tools.audit, in the same
- * format, with surface "web" — one log for every surface.
+ * Append-only trail of every authorization decision, for every surface —
+ * the web client, the MCP server and the Slack bot all come through here.
  */
 @Injectable()
 export class AuditService {
-  private readonly file = appConfig().auditFile;
+  private readonly log = new Logger('audit');
 
-  async record(
-    principal: Principal | null,
-    target: string,
-    args: Record<string, unknown>,
-    decision: AuditEvent['decision'],
-    reason: string | null = null,
-  ): Promise<void> {
-    const event: AuditEvent = {
-      ts: new Date().toISOString(),
-      surface: 'web',
-      user_id: principal?.userId ?? null,
-      role: principal?.role ?? null,
-      action: 'web',
-      target,
-      args,
-      decision,
-      reason,
-      duration_ms: null,
-      result_size: null,
-    };
-    const line = JSON.stringify(event);
-    if (this.file === '-') {
-      process.stderr.write(line + '\n');
-      return;
-    }
+  constructor(private readonly db: PrismaService) {}
+
+  async record(e: AuditInput): Promise<void> {
     try {
-      await mkdir(dirname(this.file), { recursive: true });
-      await appendFile(this.file, line + '\n');
+      await this.db.auditEvent.create({
+        data: {
+          surface: e.surface,
+          userId: e.principal?.userId ?? null,
+          role: e.principal?.role ?? null,
+          action: e.action,
+          target: e.target,
+          args: e.args as Prisma.InputJsonValue,
+          decision: e.decision,
+          reason: e.reason ?? null,
+          durationMs: e.durationMs == null ? null : Math.round(e.durationMs * 10) / 10,
+          resultSize: e.resultSize ?? null,
+        },
+      });
     } catch (err) {
-      // Auditing must not take the request down; surface the problem in the logs.
-      console.error('audit write failed', err);
+      // Auditing must not take the request down; surface the failure in the logs.
+      this.log.error(`audit write failed: ${(err as Error).message}`);
     }
   }
 
-  /** Most recent events first. */
-  async recent(limit: number): Promise<AuditEvent[]> {
-    if (this.file === '-') return [];
-    let text: string;
-    try {
-      text = await readFile(this.file, 'utf8');
-    } catch {
-      return [];
-    }
-    const lines = text.trimEnd().split('\n').filter(Boolean);
-    return lines
-      .slice(-limit)
-      .reverse()
-      .flatMap((l) => {
-        try {
-          return [JSON.parse(l) as AuditEvent];
-        } catch {
-          return [];
-        }
-      });
+  /** Most recent first. */
+  async recent(limit: number, filter: { surface?: string; decision?: string } = {}) {
+    const rows = await this.db.auditEvent.findMany({
+      where: {
+        ...(filter.surface ? { surface: filter.surface } : {}),
+        ...(filter.decision ? { decision: filter.decision } : {}),
+      },
+      orderBy: { id: 'desc' },
+      take: limit,
+    });
+    return rows.map((r) => ({
+      id: Number(r.id),
+      ts: r.ts.toISOString(),
+      surface: r.surface,
+      user_id: r.userId,
+      role: r.role,
+      action: r.action,
+      target: r.target,
+      args: r.args,
+      decision: r.decision,
+      reason: r.reason,
+      duration_ms: r.durationMs,
+      result_size: r.resultSize,
+    }));
   }
 }
 

@@ -1,39 +1,88 @@
-# Local stack: PostgreSQL + authenticated MCP server (+ optional Slack bot).
-#   docker compose up -d                 # db + mcp-server on http://localhost:8000/mcp
-#   docker compose --profile slack up -d # also the Slack bot (needs SLACK_* in .env)
+# Local stack, one database per service:
+#
+#   client (nginx :8080) ─► api (NestJS :3001) ─► construction_app  (projects, tasks, users, keys, audit)
+#                             │  ▲
+#             tool calls ─────┘  └──── /api/internal (project data)
+#                             ▼  │
+#                          ai-service (FastAPI :8100) ─► construction_ai (benchmarks, climate, regulation corpus)
+#
+#   mcp-server (:8000/mcp) and slack-bot are clients of the api's tool gateway.
+#
+#   docker compose up -d --build                # db, api, ai-service, client, mcp-server
+#   docker compose --profile slack up -d        # also the Slack bot (needs SLACK_* in .env)
+#
+# The *_TOKEN defaults below are for local use only; set real values in .env anywhere else.
+x-tokens: &tokens
+  INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:-dev-internal-token}
+  AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-dev-ai-token}
+  SLACK_BOT_SERVICE_TOKEN: ${SLACK_BOT_SERVICE_TOKEN:-dev-slack-token}
+
 services:
   db:
     image: pgvector/pgvector:pg16   # postgres 16 + pgvector (regulation RAG)
     environment:
       POSTGRES_USER: construction
       POSTGRES_PASSWORD: construction
-      POSTGRES_DB: construction
+      POSTGRES_DB: construction_app
     ports: ["${DB_PORT:-5433}:5432"]   # host 5433 avoids clashing with a local Postgres
-    volumes: [pgdata:/var/lib/postgresql/data]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro   # creates construction_ai (fresh volumes only)
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U construction -d construction"]
+      test: ["CMD-SHELL", "pg_isready -U construction -d construction_app"]
       interval: 2s
       timeout: 3s
       retries: 20
+
+  api:
+    build: { context: ., dockerfile: web/api/Dockerfile }
+    environment:
+      <<: *tokens
+      PORT: "3001"
+      DATABASE_URL: postgresql://construction:construction@db:5432/construction_app
+      JWT_SECRET: ${JWT_SECRET:-dev-only-jwt-secret-change-me}
+      AI_SERVICE_URL: http://ai-service:8100
+      AS_OF_DATE: ${AS_OF_DATE:-2024-09-30}
+      WEB_DEV_LOGIN: ${WEB_DEV_LOGIN:-true}
+      WEB_ORIGIN: http://localhost:8080
+    ports: ["3001:3001"]
+    depends_on: { db: { condition: service_healthy } }
+
+  ai-service:
+    build: { context: ., dockerfile: packages/ai-service/Dockerfile }
+    environment:
+      <<: *tokens
+      DATABASE_URL: postgresql+psycopg://construction:construction@db:5432/construction_ai
+      APP_API_URL: http://api:3001
+      AS_OF_DATE: ${AS_OF_DATE:-2024-09-30}
+      # Regulation search embeds queries with Ollama on the host
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      REGULATION_REWRITE_MODEL: ${REGULATION_REWRITE_MODEL:-}
+    ports: ["8100:8100"]
+    depends_on: { db: { condition: service_healthy } }
+
+  client:
+    build: { context: ., dockerfile: web/client/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [api]
 
   mcp-server:
     build: { context: ., dockerfile: packages/mcp-server/Dockerfile }
     environment:
       PORT: "8000"
       MCP_PUBLIC_URL: http://localhost:8000
-      DATABASE_URL: postgresql+psycopg://construction:construction@db:5432/construction
-      AUDIT_LOG_FILE: "-"
+      APP_API_URL: http://api:3001
     ports: ["8000:8000"]
-    depends_on: { db: { condition: service_healthy } }
+    depends_on: [api]
 
   slack-bot:
     profiles: [slack]
     build: { context: ., dockerfile: packages/slack-bot/Dockerfile }
     env_file: .env
     environment:
-      DATABASE_URL: postgresql+psycopg://construction:construction@db:5432/construction
-      AUDIT_LOG_FILE: "-"
-    depends_on: { db: { condition: service_healthy } }
+      <<: *tokens
+      APP_API_URL: http://api:3001
+    depends_on: [api]
 
 volumes:
   pgdata:

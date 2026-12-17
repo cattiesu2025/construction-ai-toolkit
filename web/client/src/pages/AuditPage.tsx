@@ -6,11 +6,11 @@ import { Page } from './DashboardPage';
 const DECISION = { allow: 'text-ok', deny: 'text-bad font-semibold', error: 'text-warn font-semibold' } as Record<string, string>;
 
 export default function AuditPage() {
-  const { data = [], refetch, isFetching } = useQuery({ queryKey: ['audit'], queryFn: () => api.audit(300) });
   const [surface, setSurface] = useState('all');
   const [decision, setDecision] = useState('all');
-  const surfaces = [...new Set(data.map((e) => e.surface))].sort();
-  const rows = data.filter((e) => (surface === 'all' || e.surface === surface) && (decision === 'all' || e.decision === decision));
+  const filter = { surface: surface === 'all' ? undefined : surface, decision: decision === 'all' ? undefined : decision };
+  const { data: rows = [], refetch, isFetching } = useQuery({ queryKey: ['audit', filter], queryFn: () => api.audit(filter) });
+  const surfaces = ['web', 'mcp', 'slack', 'api'];
   const fmt = new Intl.DateTimeFormat('en-AU', { dateStyle: 'short', timeStyle: 'medium' });
 
   return (
@@ -18,7 +18,7 @@ export default function AuditPage() {
       <header className="mb-4 flex items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Audit log</h1>
-          <p className="text-sm text-stone-500">Every decision on every surface — web, Slack bot, MCP server — from <span className="mono">logs/audit.jsonl</span>.</p>
+          <p className="text-sm text-stone-500">Every decision the app service made, for every surface — web, Slack bot, MCP server and API.</p>
         </div>
         <div className="flex gap-2">
           <select className="input w-auto" value={surface} onChange={(e) => setSurface(e.target.value)}>
@@ -40,8 +40,8 @@ export default function AuditPage() {
             <tr>{['Time', 'Surface', 'User', 'Target', 'Args', 'Decision'].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-line/70">
-            {rows.map((e, i) => (
-              <tr key={i} className="align-top">
+            {rows.map((e) => (
+              <tr key={e.id} className="align-top">
                 <td className="px-3 py-1.5 whitespace-nowrap text-xs text-stone-500">{fmt.format(new Date(e.ts))}</td>
                 <td className="px-3 py-1.5 text-xs">{e.surface}</td>
                 <td className="px-3 py-1.5 mono whitespace-nowrap">{e.user_id ?? '—'}<span className="text-stone-400"> {e.role}</span></td>

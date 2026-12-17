@@ -1,12 +1,14 @@
-"""MCP prompt templates — user-selectable workflow starters."""
-import construction_mcp._pathsetup  # noqa: F401
-from core_tools import data_layer
+"""MCP prompt templates — user-selectable workflow starters.
+
+`project` is the caller's list_projects row for the project (None if unknown).
+"""
+from __future__ import annotations
+
+from typing import Any
 
 
-def daily_report(project_id: str) -> str:
-    project = data_layer.get_project(project_id)
+def daily_report(project_id: str, project: dict[str, Any] | None) -> str:
     name = project["project_name"] if project else project_id
-
     return (
         f"Generate a professional construction site daily report for **{name}** ({project_id}).\n\n"
         f"Use the available tools to:\n"
@@ -20,11 +22,9 @@ def daily_report(project_id: str) -> str:
     )
 
 
-def risk_assessment(project_id: str) -> str:
-    project = data_layer.get_project(project_id)
+def risk_assessment(project_id: str, project: dict[str, Any] | None) -> str:
     name = project["project_name"] if project else project_id
     city = project["city"] if project else "Sydney"
-
     return (
         f"Run a comprehensive risk assessment for **{name}** ({project_id}) in {city}.\n\n"
         f"Step-by-step analysis:\n"
@@ -32,7 +32,7 @@ def risk_assessment(project_id: str) -> str:
         f"2. For each overdue critical-path task, call `analyze_progress_gap` for delay quantification\n"
         f"3. `check_compliance({project_id!r})` — flag any regulatory non-compliance\n"
         f"4. `find_defects_by_type` for structural, electrical, and plumbing defects\n"
-        f"5. Check weather for the next 7 days in {city} using the weather tool if available\n\n"
+        f"5. `forecast_project({project_id!r})` — probability of finishing late and the tasks driving it\n\n"
         f"Output format:\n"
         f"- **Overall Risk Rating** (LOW / MEDIUM / HIGH / CRITICAL) with justification\n"
         f"- **Top 3 Risks** with root cause and quantified impact (days, AUD)\n"

@@ -5,7 +5,8 @@ import { api, tokenStore, type Me } from './api';
 interface AuthState {
   me: Me | null;
   loading: boolean;
-  signIn: (userId: string, apiKey?: string) => Promise<void>;
+  /** With a personal API key, or (local demo only) by user id. */
+  signIn: (how: { apiKey: string } | { userId: string }) => Promise<void>;
   signOut: () => void;
   can: (action: string) => boolean;
 }
@@ -25,8 +26,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthState = {
     me: me ?? null,
     loading: isLoading,
-    async signIn(userId, apiKey) {
-      const { token, user } = await api.login(userId, apiKey);
+    async signIn(how) {
+      const { token, user } = await ('apiKey' in how ? api.login(how.apiKey) : api.devLogin(how.userId));
       tokenStore.set(token);
       qc.clear();
       qc.setQueryData(['me', token], user);

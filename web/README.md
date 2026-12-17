@@ -1,8 +1,8 @@
-# Site Control — web app
+# Site Control — app service and web app
 
-A full-stack web surface for the Construction AI Toolkit: the fourth surface
-next to the delay agent, the MCP server and the Slack bot. It makes the data
-the agents reason about visible and editable:
+`web/api` is the **app service**: it owns the project and permission data and is
+the one place access is decided, for this web app, the Slack bot and the MCP
+server. `web/client` is the web app on top of it.
 
 | Page | What it shows / does |
 |------|----------------------|
@@ -11,38 +11,46 @@ the agents reason about visible and editable:
 | **Project → Workflow** | Task dependency graph (auto-laid-out DAG). Drag between tasks to add a dependency, click an arrow to remove it; cycles are rejected |
 | **Project → Tasks** | Task table; click any task to edit plan or progress |
 | **Project → Defects & compliance** | Defects by severity, compliance status (hidden from workers, as on the agent surfaces) |
-| **Permissions** | Users, roles, project scope and crew — edits `config/users.json` — plus the role × permission matrix |
-| **Audit log** | Every allow/deny decision from web, Slack and MCP, in one place |
+| **Project → AI forecast** | Risk assessment and Monte Carlo finish forecast (P50/P80/P90, chance of finishing late, the tasks driving it), computed by the AI service |
+| **Permissions** | Users, roles, project scope, crew, Slack link, API keys (issue / revoke), plus the role × permission matrix |
+| **Audit log** | Every allow/deny decision from web, Slack, MCP and API callers |
 
 ## Stack
 
 - **Frontend:** React 19 + TypeScript, Vite, Tailwind CSS v4, TanStack Query, React Router, React Flow + dagre (workflow graph), Recharts
-- **Backend:** NestJS 11 + TypeScript, Prisma 6, class-validator, JWT
-- **Database:** the same PostgreSQL as the Python packages
+- **Backend:** NestJS 11 + TypeScript, Prisma 6 (schema, migrations, seed), class-validator, JWT
+- **Database:** PostgreSQL `construction_app`, owned by this service alone
 
 ## How it fits the rest of the repo
 
 ```
-             config/users.json  ◄── one user/role/scope file
-               ▲     ▲     ▲
-   Slack bot ──┘     │     └── web (NestJS)  ◄── React client
-   MCP server ───────┘           │
-        │                        │
-        └──── PostgreSQL ◄───────┘      logs/audit.jsonl ◄── all surfaces
+ React client ─JWT─┐   Slack bot ─service token─┐   MCP server ─API key─┐
+                   ▼                            ▼                       ▼
+ ┌──────────────── web/api (NestJS) ─────────────────────────────────────────┐
+ │ auth guard → policy.ts → controllers / tool gateway → audit_events      │
+ └────┬─────────────────────────────────────────────┬────────────────────┘
+      ▼                                             │ /api/tools/:name, /insights
+ construction_app (Prisma)                          ▼
+                                   AI service (FastAPI) ──/api/internal──► back here
+                                        └─► construction_ai (Alembic)
 ```
 
-- **One schema owner.** Alembic (Python) owns the schema. Prisma is a read model
-  produced by `prisma db pull` with camelCase renames; `prisma migrate` is never run.
-- **One permission file.** The web reads and writes `config/users.json`
-  atomically; the Python `UserDirectory` reloads it on change, so a role change
-  made on the Permissions page applies to Slack and MCP immediately.
-  Validation rules match `core_tools.authz._parse_user` (only admins get `*`,
-  workers need a crew).
-- **Permissions checked per request.** The JWT carries only the user id; role
-  and scope are re-read on every request, so disabling a user or narrowing
-  their projects takes effect at once, not when the token expires.
-- **One audit trail.** Mutations, denials and logins are appended to
-  `logs/audit.jsonl` in the `core_tools.audit` format with `surface: "web"`.
+- **Database per service.** Prisma Migrate owns `construction_app`
+  (`prisma/migrations/`, with hand-written `CHECK` constraints appended);
+  the AI service's Alembic owns `construction_ai`. Neither touches the other's
+  tables: the AI service reads projects from `/api/internal`.
+- **One place for access control.** `src/domain/policy.ts` holds the roles,
+  web actions, agent tools and scope rules. Every agent tool call — from the
+  Slack bot or an MCP client — comes through `POST /api/tools/:name`:
+  authorize → forward to the AI service → filter the result to the caller's
+  scope → audit.
+- **Callers the guard accepts:** a web JWT; a personal API key (`cat_…`,
+  SHA-256 at rest, revocable); the Slack bot's service token with
+  `X-On-Behalf-Of: slack:<member id>`; and the AI service's internal token,
+  which only opens `@Internal()` routes. Principals are re-read from the
+  database on every request, so disabling a user, revoking a key or narrowing
+  their projects takes effect at once.
+- **One audit trail.** Every decision is a row in `audit_events`.
 
 ### Web permissions
 
@@ -51,7 +59,8 @@ the agents reason about visible and editable:
 | View projects in scope | ✓ | ✓ | ✓ (own crew's tasks only) |
 | Update progress (actual dates, %, notes) | ✓ | ✓ | ✓ (own crew only) |
 | Create / edit / delete tasks and dependencies | ✓ | ✓ (own projects) | — |
-| Manage users and roles | ✓ | — | — |
+| See AI risk and forecast | ✓ | ✓ (own projects) | — |
+| Manage users, roles and API keys | ✓ | — | — |
 | Read the audit log | ✓ | — | — |
 
 Out-of-scope tasks return 404, so the API does not reveal which ids exist.
@@ -59,38 +68,48 @@ Out-of-scope tasks return 404, so the API does not reveal which ids exist.
 ## Run it locally
 
 ```bash
-docker compose up -d db
-DATABASE_URL=postgresql+psycopg://construction:construction@localhost:5433/construction uv run construction-db init
-```
-
-```bash
+docker compose up -d db                       # from the repo root
 cd web
 npm install
-cp api/.env.example api/.env    # set JWT_SECRET
-npx --workspace api prisma generate
-npm run dev                      # API on :3001, client on http://localhost:5173
+cp api/.env.example api/.env                  # set JWT_SECRET and the three tokens
+npm run prisma:migrate --workspace api        # create construction_app's tables
+npm run prisma:seed --workspace api           # sample projects + config/users.json
+npm run dev                                   # API on :3001, client on http://localhost:5173
 ```
 
-With `WEB_DEV_LOGIN=true` the login page lists the users from `config/users.json`
-for one-click demo sign-in. Without it, sign in with a user id and an API key
-from `uv run construction-mcp-keygen <user-id>`.
+The AI forecast tab and agent tools need the AI service too (repo root):
 
 ```bash
-npm test                         # API unit tests (policy, schedule maths, cycle check)
+uv run construction-db init && uv run construction-ai-service   # :8100, see ../.env.example
+```
+
+With `WEB_DEV_LOGIN=true` the login page lists the seeded users for one-click
+demo sign-in. Otherwise sign in with a personal API key, issued on the
+Permissions page or with:
+
+```bash
+npm run keygen --workspace api -- <user-id>
+```
+
+```bash
+npm test                         # API unit tests (validation, policy, scoping, schedule maths)
 ```
 
 ## Layout
 
 ```
 web/
-├── api/                     NestJS
-│   ├── prisma/schema.prisma  read model of the Alembic schema
+├── api/                     NestJS app service
+│   ├── prisma/               schema.prisma, migrations/, seed.ts
 │   ├── src/domain/           pure logic: policy.ts, schedule.ts (unit-tested)
-│   ├── src/auth/             JWT guard, users.json directory, access checks
-│   ├── src/projects/         portfolio + project detail
+│   ├── src/auth/             guard, users + API keys, access checks, login
+│   ├── src/ai/               tool gateway + AI service client
+│   ├── src/internal/         read-only project data for the AI service
+│   ├── src/projects/         portfolio, project detail, insights
 │   ├── src/tasks/            tasks + dependencies (cycle check)
-│   ├── src/users/            permissions + audit log
+│   ├── src/users/            users, API keys, audit log
+│   ├── src/cli/keygen.ts
 │   └── test/
-└── client/                  React + Vite
+└── client/                  React + Vite (nginx in Docker)
     └── src/{pages,components,lib}
 ```

@@ -1,11 +1,11 @@
 import slack_bot.config  # noqa: F401
-from core_tools.authz import Principal, guarded_call
+from core_tools.app_client import AppClient
 
 
-def dispatch(tool_name: str, tool_input: dict, principal: Principal) -> object:
-    """Execute a tool call through the shared authorization layer.
+def dispatch(tool_name: str, tool_input: dict, client: AppClient) -> object:
+    """Run a tool as the Slack user, through the app service's gateway.
 
-    Raises core_tools.authz.AccessDenied if the principal may not make this call
-    (wrong role, project outside their assignment, task outside their crew).
+    The gateway authorizes (role, project, crew), filters the result and audits
+    the call. Raises core_tools.app_client.AccessDenied when the user may not.
     """
-    return guarded_call(principal, tool_name, dict(tool_input), surface="slack")
+    return client.call_tool(tool_name, dict(tool_input))

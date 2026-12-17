@@ -9,3 +9,6 @@ data/*.db
 evals/
 docs/
 tests/
+web/**/node_modules/
+web/**/dist/
+.claude/

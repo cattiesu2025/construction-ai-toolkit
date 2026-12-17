@@ -1,92 +1,53 @@
-"""Tests for the Construction MCP Server — tools, resources, and prompts."""
-import pytest
+"""Construction MCP server — renderers, prompts, and startup."""
+from core_tools import compliance, schedule
 
 
-class TestMCPTools:
-    def test_find_defects_structural(self):
-        from construction_mcp.tools import find_defects_by_type
-        results = find_defects_by_type("PRJ-001", "structural")
-        assert isinstance(results, list)
-        assert len(results) > 0
-        assert all("defect_id" in r for r in results)
-
-    def test_find_defects_empty_project(self):
-        from construction_mcp.tools import find_defects_by_type
-        results = find_defects_by_type("PRJ-999", "structural")
-        assert results == []
-
-    def test_check_compliance_returns_risk_level(self):
-        from construction_mcp.tools import check_compliance
-        result = check_compliance("PRJ-007")
-        assert "compliance_risk" in result
-        assert result["compliance_risk"] in ("LOW", "MEDIUM", "HIGH")
-
-    def test_lookup_regulation_fire_safety(self):
-        from construction_mcp.tools import lookup_regulation
-        results = lookup_regulation("fire")
-        assert len(results) > 0
-        assert all("regulation_code" in r for r in results)
-
-    def test_lookup_regulation_no_match(self):
-        from construction_mcp.tools import lookup_regulation
-        results = lookup_regulation("xyzzy_impossible")
-        assert results == []
-
-    def test_get_schedule_data_returns_tasks(self):
-        from construction_mcp.tools import get_schedule_data
-        result = get_schedule_data("PRJ-005")
-        assert "tasks" in result
-        assert result["total_tasks"] > 0
-
-    def test_analyze_progress_gap_returns_estimate(self):
-        from construction_mcp.tools import analyze_progress_gap
-        result = analyze_progress_gap("T042")
-        assert "gap_pct" in result
-        assert "delay_days_estimate" in result
+def _project(project_id):
+    return next((p for p in schedule.list_projects() if p["project_id"] == project_id), None)
 
 
 class TestMCPResources:
-    def test_project_resource_contains_project_name(self):
-        from construction_mcp.resources import get_project_summary
-        summary = get_project_summary("PRJ-001")
-        assert "Harbour View Apartments" in summary
-        assert "Sydney" in summary
+    def test_project_summary_contains_project_name(self):
+        from construction_mcp.resources import render_project_summary
+        md = render_project_summary("PRJ-001", _project("PRJ-001"), schedule.get_schedule_data("PRJ-001"),
+                                    compliance.check_compliance("PRJ-001"))
+        assert "Harbour View Apartments" in md
+        assert "Sydney" in md
 
-    def test_project_resource_unknown(self):
-        from construction_mcp.resources import get_project_summary
-        summary = get_project_summary("PRJ-999")
-        assert "not found" in summary.lower()
+    def test_project_summary_unknown(self):
+        from construction_mcp.resources import render_project_summary
+        assert "not found" in render_project_summary("PRJ-999", None, {}, {}).lower()
 
-    def test_schedule_resource_markdown_format(self):
-        from construction_mcp.resources import get_schedule_markdown
-        md = get_schedule_markdown("PRJ-002")
+    def test_schedule_markdown_format(self):
+        from construction_mcp.resources import render_schedule_markdown
+        md = render_schedule_markdown(schedule.get_schedule_data("PRJ-002"))
         assert "|" in md
         assert "Progress" in md
 
-    def test_compliance_resource_shows_status(self):
-        from construction_mcp.resources import get_compliance_checklist
-        checklist = get_compliance_checklist("PRJ-002")
+    def test_compliance_checklist_shows_status(self):
+        from construction_mcp.resources import render_compliance_checklist
+        checklist = render_compliance_checklist("PRJ-002", compliance.check_compliance("PRJ-002"))
         assert "HIGH" in checklist or "MEDIUM" in checklist or "LOW" in checklist
 
 
 class TestMCPPrompts:
-    def test_daily_report_template_contains_project_id(self):
+    def test_daily_report_template_contains_project(self):
         from construction_mcp.prompts import daily_report
-        prompt = daily_report("PRJ-001")
+        prompt = daily_report("PRJ-001", _project("PRJ-001"))
         assert "PRJ-001" in prompt
         assert "Harbour View Apartments" in prompt
 
     def test_risk_assessment_template_has_steps(self):
         from construction_mcp.prompts import risk_assessment
-        prompt = risk_assessment("PRJ-003")
+        prompt = risk_assessment("PRJ-003", _project("PRJ-003"))
         assert "PRJ-003" in prompt
         assert "Melbourne" in prompt
 
-    def test_prompts_are_non_empty(self):
+    def test_prompts_work_without_project_details(self):
         from construction_mcp.prompts import daily_report, risk_assessment
         for project_id in ["PRJ-001", "PRJ-005", "PRJ-010"]:
-            assert len(daily_report(project_id)) > 100
-            assert len(risk_assessment(project_id)) > 100
+            assert len(daily_report(project_id, None)) > 100
+            assert len(risk_assessment(project_id, None)) > 100
 
 
 class TestMCPServerImport:
@@ -94,28 +55,14 @@ class TestMCPServerImport:
         from construction_mcp.server import mcp
         assert mcp.name == "construction-tools"
 
-    def test_five_tools_registered(self):
-        from construction_mcp import tools
-        expected_tools = [
-            "find_defects_by_type",
-            "check_compliance",
-            "lookup_regulation",
-            "get_schedule_data",
-            "analyze_progress_gap",
-        ]
-        for tool_name in expected_tools:
-            assert hasattr(tools, tool_name), f"Missing tool: {tool_name}"
-
-    def test_three_resources_registered(self):
-        from construction_mcp import resources
-        assert hasattr(resources, "get_project_summary")
-        assert hasattr(resources, "get_schedule_markdown")
-        assert hasattr(resources, "get_compliance_checklist")
-
-    def test_two_prompts_registered(self):
-        from construction_mcp import prompts
-        assert hasattr(prompts, "daily_report")
-        assert hasattr(prompts, "risk_assessment")
+    def test_every_registered_tool_is_exposed(self):
+        import asyncio
+        from construction_mcp.server import build_server
+        from core_tools.registry import TOOLS
+        server = build_server(require_auth=False)
+        names = {t.name for t in asyncio.run(super(type(server), server).list_tools())}
+        # get_all_defects is a Slack/agent convenience; MCP clients use find_defects_by_type.
+        assert names == set(TOOLS) - {"get_all_defects"}
 
 
 class TestMCPServerMain:

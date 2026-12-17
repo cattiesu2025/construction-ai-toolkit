@@ -9,16 +9,15 @@ export default function LoginPage() {
   const nav = useNavigate();
   const { data: meta } = useQuery({ queryKey: ['meta'], queryFn: api.meta, staleTime: Infinity });
   const { data: devUsers = [] } = useQuery({ queryKey: ['dev-users'], queryFn: api.devUsers, enabled: Boolean(meta?.devLogin) });
-  const [userId, setUserId] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  async function go(id: string, key?: string) {
+  async function go(how: { apiKey: string } | { userId: string }) {
     setBusy(true);
     setError(null);
     try {
-      await signIn(id, key);
+      await signIn(how);
       nav('/');
     } catch (e) {
       setError((e as Error).message);
@@ -29,7 +28,7 @@ export default function LoginPage() {
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    void go(userId.trim(), apiKey.trim());
+    void go({ apiKey: apiKey.trim() });
   }
 
   return (
@@ -41,19 +40,16 @@ export default function LoginPage() {
         </div>
         <form onSubmit={submit} className="card p-6 space-y-4">
           <p className="text-sm text-stone-600">
-            Sign in with your user id and the API key issued by <span className="mono">construction-mcp-keygen</span> —
-            the same identity the MCP server and Slack bot use.
+            Sign in with your personal API key — the same key your MCP client uses. An admin issues it on the
+            Permissions page, or run <span className="mono">npm run keygen --workspace api -- &lt;user&gt;</span>.
           </p>
           <div>
-            <label className="label" htmlFor="uid">User id</label>
-            <input id="uid" className="input" value={userId} onChange={(e) => setUserId(e.target.value)} autoComplete="username" />
-          </div>
-          <div>
             <label className="label" htmlFor="key">API key</label>
-            <input id="key" type="password" className="input" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="current-password" />
+            <input id="key" type="password" className="input mono" placeholder="cat_…" value={apiKey}
+              onChange={(e) => setApiKey(e.target.value)} autoComplete="current-password" />
           </div>
           {error && <p className="text-sm text-bad">{error}</p>}
-          <button className="btn btn-primary w-full justify-center" disabled={busy || !userId}>Sign in</button>
+          <button className="btn btn-primary w-full justify-center" disabled={busy || !apiKey.trim()}>Sign in</button>
         </form>
 
         {meta?.devLogin && devUsers.length > 0 && (
@@ -61,7 +57,7 @@ export default function LoginPage() {
             <div className="label">Local demo — sign in as</div>
             <div className="card divide-y divide-line">
               {devUsers.map((u) => (
-                <button key={u.id} onClick={() => go(u.id)} disabled={busy}
+                <button key={u.id} onClick={() => go({ userId: u.id })} disabled={busy}
                   className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-stone-50">
                   <span>
                     <span className="font-medium">{u.name}</span>

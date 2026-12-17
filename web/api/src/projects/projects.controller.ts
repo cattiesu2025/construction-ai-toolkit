@@ -1,10 +1,11 @@
-import { Controller, Get, NotFoundException, Param } from '@nestjs/common';
+import { Controller, Get, HttpException, NotFoundException, Param } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
-import { AccessService } from '../auth/access.service';
-import { CurrentUser } from '../auth/auth.guard';
+import { AiClient, callerInfo } from '../ai/ai-client.service';
+import { AuditService } from '../audit/audit.service';
+import { AccessService, CallerCtx, type Caller } from '../auth/access.service';
 import { asOf } from '../config';
 import {
-  ALL_PROJECTS, canEditTasks, canSeeProject, canSeeTask, canUpdateProgress, type Principal,
+  can, canEditTasks, canSeeProject, canSeeTask, canUpdateProgress, type Principal,
 } from '../domain/policy';
 import {
   isOverdue, plannedProgressPct, summariseProgress, toIsoDate,
@@ -40,15 +41,17 @@ export class ProjectsController {
   constructor(
     private readonly db: PrismaService,
     private readonly access: AccessService,
+    private readonly ai: AiClient,
+    private readonly audit: AuditService,
   ) {}
 
   private scopeWhere(p: Principal): Prisma.ProjectWhereInput {
-    return p.projects === ALL_PROJECTS ? {} : { projectId: { in: [...p.projects] } };
+    return p.projects === 'all' ? {} : { projectId: { in: [...p.projects] } };
   }
 
   /** Portfolio view: one row per project in scope, with progress and risk counts. */
   @Get()
-  async list(@CurrentUser() p: Principal) {
+  async list(@CallerCtx() { principal: p }: Caller) {
     const today = asOf();
     const projects = await this.db.project.findMany({
       where: this.scopeWhere(p),
@@ -85,12 +88,34 @@ export class ProjectsController {
     });
   }
 
-  @Get(':id')
-  async detail(@CurrentUser() p: Principal, @Param('id') id: string) {
-    // Out of scope → 403 whether or not the project exists: don't reveal what exists.
-    if (!canSeeProject(p, id)) {
-      await this.access.require(false, p, 'project.view', { project_id: id }, `no access to project ${id}`);
+  /**
+   * The AI service's view of a project: rule-based severity with its
+   * findings, and the Monte Carlo finish-date forecast.
+   */
+  @Get(':id/insights')
+  async insights(@CallerCtx() c: Caller, @Param('id') id: string) {
+    const args = { project_id: id };
+    await this.access.require(canSeeProject(c.principal, id) && can(c.principal, 'project.insights'), c,
+      'project.insights', args, `no access to insights for project ${id}`);
+    const start = performance.now();
+    try {
+      const result = await this.ai.insights(id, callerInfo(c.principal, c.surface));
+      await this.audit.record({ surface: c.surface, principal: c.principal, action: 'web', target: 'project.insights',
+        args, decision: 'allow', durationMs: performance.now() - start });
+      return result;
+    } catch (err) {
+      await this.audit.record({ surface: c.surface, principal: c.principal, action: 'web', target: 'project.insights',
+        args, decision: 'error', durationMs: performance.now() - start,
+        reason: err instanceof HttpException ? err.message : String(err) });
+      throw err;
     }
+  }
+
+  @Get(':id')
+  async detail(@CallerCtx() c: Caller, @Param('id') id: string) {
+    const p = c.principal;
+    // Out of scope → 403 whether or not the project exists: don't reveal what exists.
+    await this.access.require(canSeeProject(p, id), c, 'project.view', { project_id: id }, `no access to project ${id}`);
     const proj = await this.db.project.findUnique({
       where: { projectId: id },
       include: {
@@ -121,6 +146,7 @@ export class ProjectsController {
       asOfDate: toIsoDate(today),
       progress: summariseProgress(tasks, today),
       canEdit: canEditTasks(p, proj.projectId),
+      canSeeInsights: can(p, 'project.insights'),
       scopedToCrew: p.role === 'worker' ? p.crew : null,
       tasks: tasks.map((t) => taskView(t, today, p)),
       dependencies: deps.map((d) => ({ predecessorId: d.predecessorId, successorId: d.successorId })),

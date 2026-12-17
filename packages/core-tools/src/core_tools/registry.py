@@ -1,7 +1,9 @@
-"""Single registry of the business tools every surface (Slack bot, MCP server) may expose.
+"""Single registry of the analysis tools the AI service exposes (POST /tools/{name}).
 
-Surfaces never call core_tools functions directly for user-initiated requests —
-they go through core_tools.authz.guarded_call, which looks tools up here.
+User-facing surfaces (web, Slack bot, MCP server) never call these directly:
+they go through the app service's gateway (web/api, /api/tools), which
+authorizes the call, forwards it to the AI service, which looks the tool up
+here. The access policy for each tool lives in web/api/src/domain/policy.ts.
 """
 from typing import Any, Callable
 

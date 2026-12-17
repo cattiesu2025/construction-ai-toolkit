@@ -1,14 +1,20 @@
-"""Construction MCP server with authentication and per-user authorization.
+"""Construction MCP server — a client of the app service's tool gateway.
 
 Identity:
-  * stdio (local)          — the process runs as the user named by MCP_USER_ID.
-  * streamable-http        — every request must carry `Authorization: Bearer <api key>`;
-                             keys are issued with `construction-mcp-keygen <user_id>`
-                             and stored only as SHA-256 hashes in config/users.json.
-Authorization is delegated to core_tools.authz, the same policy the Slack bot uses.
-Unidentified callers are denied (fail closed).
+  * streamable-http  — every request carries `Authorization: Bearer <api key>`
+                       (a personal key issued by the app service: web Permissions
+                       page or `npm run keygen --workspace api -- <user>`).
+  * stdio (local)    — the process acts as the owner of MCP_API_KEY.
+
+This server holds no user list, no policy and no data. Each tool call is sent,
+with the caller's key, to the app service (APP_API_URL), which authenticates,
+checks role and project scope, runs the tool on the AI service, filters the
+result and audits it. Unidentified callers are denied (fail closed).
 """
 import os
+import time
+from typing import Any, Callable
+
 import construction_mcp._pathsetup  # noqa: F401 — must be first import
 from mcp.server.auth.middleware.bearer_auth import AuthenticatedUser
 from mcp.server.auth.provider import AccessToken, TokenVerifier
@@ -16,81 +22,104 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.fastmcp import FastMCP
 from mcp.types import Tool as MCPTool
 
-from core_tools import audit
-from core_tools.authz import (
-    Principal, UserDirectory, guard_project_access, guarded_call,
-)
+from core_tools.app_client import AccessDenied, AppClient, Identity
 from construction_mcp import prompts, resources
 
 SCOPE = "construction"
-SURFACE = "mcp"
+IDENTITY_TTL_SECONDS = 30
+
+ClientFactory = Callable[[str], AppClient]
+
+
+def default_client_factory(api_key: str) -> AppClient:
+    return AppClient.for_api_key(api_key, surface="mcp")
+
+
+class IdentityCache:
+    """Short-lived cache of key → identity, so listing tools does not cost a round trip
+    per request. Authorization never relies on it: the gateway re-checks every call."""
+
+    def __init__(self, factory: ClientFactory, ttl: float = IDENTITY_TTL_SECONDS):
+        self.factory, self.ttl = factory, ttl
+        self._entries: dict[str, tuple[float, Identity | None]] = {}
+
+    def get(self, api_key: str) -> Identity | None:
+        hit = self._entries.get(api_key)
+        if hit and hit[0] > time.monotonic():
+            return hit[1]
+        identity = self.factory(api_key).whoami()
+        self._entries[api_key] = (time.monotonic() + self.ttl, identity)
+        return identity
 
 
 class ApiKeyVerifier(TokenVerifier):
-    """Validates Bearer API keys against the shared user directory."""
+    """Validates Bearer API keys with the app service."""
 
-    def __init__(self, directory: UserDirectory):
-        self.directory = directory
+    def __init__(self, identities: IdentityCache):
+        self.identities = identities
 
     async def verify_token(self, token: str) -> AccessToken | None:
-        principal = self.directory.by_api_key(token)
-        if principal is None:
-            audit.record(surface=SURFACE, user_id=None, role=None, action="auth",
-                         target="bearer", args={}, decision="deny", reason="invalid api key")
-            return None
-        return AccessToken(token=token, client_id=principal.user_id, scopes=[SCOPE])
+        identity = self.identities.get(token)
+        if identity is None:
+            return None  # the app service records the failed attempt
+        return AccessToken(token=token, client_id=identity.user_id, scopes=[SCOPE])
 
 
 class SecureFastMCP(FastMCP):
-    """FastMCP that knows who is calling and hides tools the caller may not use."""
+    """FastMCP that knows the caller's key and hides tools the caller may not use."""
 
-    def __init__(self, *args, directory: UserDirectory, **kwargs):
+    def __init__(self, *args, client_factory: ClientFactory, **kwargs):
         super().__init__(*args, **kwargs)
-        self.directory = directory
+        self.client_factory = client_factory
+        self.identities = IdentityCache(client_factory)
 
-    def current_principal(self) -> Principal | None:
+    def current_api_key(self) -> str | None:
         try:
             request = self._mcp_server.request_context.request
         except LookupError:
             request = None
         if request is not None:  # HTTP transport: identity comes only from the token
             user = request.scope.get("user")
-            if isinstance(user, AuthenticatedUser):
-                return self.directory.by_id(user.access_token.client_id)
-            return None
+            return user.access_token.token if isinstance(user, AuthenticatedUser) else None
         if self.settings.auth is not None:
             return None  # auth-enabled server: never fall back to a local identity
-        user_id = os.getenv("MCP_USER_ID")  # stdio: local process identity
-        return self.directory.by_id(user_id) if user_id else None
+        return os.getenv("MCP_API_KEY") or None  # stdio: local process identity
+
+    def current_client(self) -> AppClient:
+        key = self.current_api_key()
+        if not key:
+            raise AccessDenied("unauthenticated: no API key")
+        return self.client_factory(key)
 
     async def list_tools(self) -> list[MCPTool]:
-        principal = self.current_principal()
-        allowed = set(principal.allowed_tools()) if principal else set()
+        key = self.current_api_key()
+        identity = self.identities.get(key) if key else None
+        allowed = set(identity.tools) if identity else set()
         return [t for t in await super().list_tools() if t.name in allowed]
 
 
 def build_server(
     *,
     require_auth: bool,
-    directory: UserDirectory | None = None,
+    client_factory: ClientFactory | None = None,
     public_url: str | None = None,
 ) -> SecureFastMCP:
-    directory = directory or UserDirectory()
-    auth_kwargs = {}
+    factory = client_factory or default_client_factory
+    auth_kwargs: dict[str, Any] = {}
     if require_auth:
         url = public_url or os.getenv("MCP_PUBLIC_URL") or f"http://localhost:{os.getenv('PORT', '8000')}"
         auth_kwargs = {
-            "token_verifier": ApiKeyVerifier(directory),
+            "token_verifier": ApiKeyVerifier(IdentityCache(factory)),
             "auth": AuthSettings(issuer_url=url, resource_server_url=url, required_scopes=[SCOPE]),
         }
-    server = SecureFastMCP("construction-tools", host="0.0.0.0", directory=directory, **auth_kwargs)
+    server = SecureFastMCP("construction-tools", host="0.0.0.0", client_factory=factory, **auth_kwargs)
 
     def call(tool: str, **args):
-        return guarded_call(server.current_principal(), tool, args, surface=SURFACE)
+        """Run a tool as the caller; the app service authorizes and audits it."""
+        return server.current_client().call_tool(tool, args)
 
-    def guard(project_id: str, target: str, action: str, *required: str) -> None:
-        guard_project_access(server.current_principal(), project_id, required_tools=required,
-                             surface=SURFACE, action=action, target=target)
+    def project_row(project_id: str) -> dict | None:
+        return next((p for p in call("list_projects") if p["project_id"] == project_id), None)
 
     # ============ TOOLS ============
 
@@ -194,6 +223,8 @@ def build_server(
         return call("get_regulation_clause", clause_id=clause_id)
 
     # ============ RESOURCES ============
+    # Each resource is assembled from tool calls, so it needs every permission
+    # those calls need, checked by the gateway call by call.
 
     @server.resource("regulation://{clause_id}")
     def regulation_resource(clause_id: str) -> str:
@@ -206,8 +237,9 @@ def build_server(
 
         Provides: project details, schedule summary, compliance overview.
         """
-        guard(project_id, f"project://{project_id}", "resource", "get_schedule_data", "check_compliance")
-        return resources.get_project_summary(project_id)
+        schedule = call("get_schedule_data", project_id=project_id)
+        comp = call("check_compliance", project_id=project_id)
+        return resources.render_project_summary(project_id, project_row(project_id), schedule, comp)
 
     @server.resource("schedule://{project_id}")
     def schedule_resource(project_id: str) -> str:
@@ -217,27 +249,29 @@ def build_server(
     @server.resource("compliance://{project_id}")
     def compliance_resource(project_id: str) -> str:
         """Project compliance checklist with pass/fail/review status for all regulations."""
-        guard(project_id, f"compliance://{project_id}", "resource", "check_compliance")
-        return resources.get_compliance_checklist(project_id)
+        return resources.render_compliance_checklist(project_id, call("check_compliance", project_id=project_id))
 
     # ============ PROMPTS ============
+    # A prompt only names tools; the caller must still be allowed to run them.
+    # Requiring check_compliance here keeps roles without it from getting a
+    # workflow they cannot complete.
 
     @server.prompt()
     def daily_report_template(project_id: str) -> str:
         """Generate today's site daily report for a project."""
-        guard(project_id, "daily_report_template", "prompt", "check_compliance", "find_defects_by_type")
-        return prompts.daily_report(project_id)
+        call("check_compliance", project_id=project_id)
+        return prompts.daily_report(project_id, project_row(project_id))
 
     @server.prompt()
     def risk_assessment_template(project_id: str) -> str:
         """Run a comprehensive risk assessment for a project."""
-        guard(project_id, "risk_assessment_template", "prompt", "check_compliance", "find_defects_by_type")
-        return prompts.risk_assessment(project_id)
+        call("check_compliance", project_id=project_id)
+        return prompts.risk_assessment(project_id, project_row(project_id))
 
     return server
 
 
-# HTTP mode (PORT set) always requires authentication; stdio trusts the local user.
+# HTTP mode (PORT set) always requires authentication; stdio acts as MCP_API_KEY's owner.
 mcp = build_server(require_auth=bool(os.getenv("PORT")))
 
 
@@ -250,20 +284,6 @@ def main() -> None:
         mcp.run(transport="streamable-http")
     else:
         mcp.run(transport="stdio")
-
-
-def keygen() -> None:
-    """CLI: issue a new API key for a user. The plaintext key is shown once."""
-    import sys
-    if len(sys.argv) != 2:
-        sys.exit("usage: construction-mcp-keygen <user_id>")
-    directory = UserDirectory()
-    try:
-        token = directory.add_api_key(sys.argv[1])
-    except KeyError as exc:
-        sys.exit(str(exc))
-    print(f"API key for {sys.argv[1]} (store it now; only its hash is saved to {directory.path}):")
-    print(token)
 
 
 if __name__ == "__main__":

@@ -1,10 +1,6 @@
-// Read-model of the tables owned by the Python core-tools package.
-//
-// Alembic migrations (packages/core-tools/src/core_tools/migrations) are the
-// source of truth for the schema. This file was produced by `prisma db pull`
-// and renamed to camelCase with @map; never run `prisma migrate` against it.
-// After an Alembic migration: `npm run prisma:pull`, re-apply the renames,
-// `npm run prisma:generate`.
+// construction_app — owned by this service. Prisma Migrate is the only thing
+// that changes this schema (prisma/migrations). Other services never connect
+// to this database: the AI service reads project data through /api/internal.
 
 generator client {
   provider = "prisma-client-js"
@@ -15,8 +11,10 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ---------------------------------------------------------------- project data
+
 model Project {
-  projectId      String   @id(map: "pk_projects") @map("project_id") @db.VarChar(20)
+  projectId      String   @id @map("project_id") @db.VarChar(20)
   projectName    String   @map("project_name") @db.VarChar(200)
   client         String   @db.VarChar(200)
   location       String   @db.VarChar(200)
@@ -32,12 +30,13 @@ model Project {
   tasks      Task[]
   defects    Defect[]
   compliance ComplianceRecord[]
+  members    UserProject[]
 
   @@map("projects")
 }
 
 model Task {
-  taskId            String    @id(map: "pk_tasks") @map("task_id") @db.VarChar(20)
+  taskId            String    @id @map("task_id") @db.VarChar(20)
   projectId         String    @map("project_id") @db.VarChar(20)
   taskName          String    @map("task_name") @db.VarChar(200)
   taskType          String    @map("task_type") @db.VarChar(100)
@@ -51,13 +50,13 @@ model Task {
   isCriticalPath    Boolean   @default(false) @map("is_critical_path")
   notes             String?
 
-  project      Project          @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_tasks_project_id_projects")
+  project      Project          @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
   defects      Defect[]
   successors   TaskDependency[] @relation("predecessor")
   predecessors TaskDependency[] @relation("successor")
 
-  @@index([projectId], map: "ix_tasks_project_id")
-  @@index([projectId, assignedCrew], map: "ix_tasks_project_id_assigned_crew")
+  @@index([projectId])
+  @@index([projectId, assignedCrew])
   @@map("tasks")
 }
 
@@ -65,16 +64,16 @@ model TaskDependency {
   predecessorId String @map("predecessor_id") @db.VarChar(20)
   successorId   String @map("successor_id") @db.VarChar(20)
 
-  predecessor Task @relation("predecessor", fields: [predecessorId], references: [taskId], onDelete: Cascade, onUpdate: NoAction, map: "fk_task_dependencies_predecessor_id_tasks")
-  successor   Task @relation("successor", fields: [successorId], references: [taskId], onDelete: Cascade, onUpdate: NoAction, map: "fk_task_dependencies_successor_id_tasks")
+  predecessor Task @relation("predecessor", fields: [predecessorId], references: [taskId], onDelete: Cascade)
+  successor   Task @relation("successor", fields: [successorId], references: [taskId], onDelete: Cascade)
 
-  @@id([predecessorId, successorId], map: "pk_task_dependencies")
-  @@index([successorId], map: "ix_task_dependencies_successor_id")
+  @@id([predecessorId, successorId])
+  @@index([successorId])
   @@map("task_dependencies")
 }
 
 model Defect {
-  defectId     String    @id(map: "pk_defects") @map("defect_id") @db.VarChar(20)
+  defectId     String    @id @map("defect_id") @db.VarChar(20)
   projectId    String    @map("project_id") @db.VarChar(20)
   taskId       String?   @map("task_id") @db.VarChar(20)
   defectType   String    @map("defect_type") @db.VarChar(30)
@@ -86,15 +85,15 @@ model Defect {
   reportedBy   String    @map("reported_by") @db.VarChar(200)
   costToFixAud Decimal   @default(0) @map("cost_to_fix_aud") @db.Decimal(14, 2)
 
-  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_defects_project_id_projects")
-  task    Task?   @relation(fields: [taskId], references: [taskId], onUpdate: NoAction, map: "fk_defects_task_id_tasks")
+  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+  task    Task?   @relation(fields: [taskId], references: [taskId], onDelete: SetNull)
 
-  @@index([projectId, defectType], map: "ix_defects_project_id_defect_type")
+  @@index([projectId, defectType])
   @@map("defects")
 }
 
 model ComplianceRecord {
-  complianceId     String   @id(map: "pk_compliance_records") @map("compliance_id") @db.VarChar(20)
+  complianceId     String   @id @map("compliance_id") @db.VarChar(20)
   projectId        String   @map("project_id") @db.VarChar(20)
   regulationCode   String   @map("regulation_code") @db.VarChar(50)
   regulationName   String   @map("regulation_name") @db.VarChar(200)
@@ -105,8 +104,83 @@ model ComplianceRecord {
   responsibleParty String   @map("responsible_party") @db.VarChar(200)
   notes            String?
 
-  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_compliance_records_project_id_projects")
+  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
 
-  @@index([projectId], map: "ix_compliance_records_project_id")
+  @@index([projectId])
   @@map("compliance_records")
+}
+
+// ---------------------------------------------------------------- identity & access
+
+enum Role {
+  admin
+  pm
+  worker
+}
+
+model User {
+  id          String   @id @db.VarChar(50)
+  name        String   @db.VarChar(200)
+  role        Role
+  /// true = every project, current and future (admins only, enforced in a CHECK)
+  allProjects Boolean  @default(false) @map("all_projects")
+  /// workers see and update only their crew's tasks (required for workers)
+  crew        String?  @db.VarChar(100)
+  slackId     String?  @unique @map("slack_id") @db.VarChar(30)
+  disabled    Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  projects UserProject[]
+  apiKeys  ApiKey[]
+
+  @@map("users")
+}
+
+model UserProject {
+  userId    String @map("user_id") @db.VarChar(50)
+  projectId String @map("project_id") @db.VarChar(20)
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade)
+
+  @@id([userId, projectId])
+  @@index([projectId])
+  @@map("user_projects")
+}
+
+/// Personal API keys (MCP clients, scripts). Only the SHA-256 is stored.
+model ApiKey {
+  id         Int       @id @default(autoincrement())
+  userId     String    @map("user_id") @db.VarChar(50)
+  keyHash    String    @unique @map("key_hash") @db.Char(64)
+  label      String?   @db.VarChar(100)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  lastUsedAt DateTime? @map("last_used_at") @db.Timestamptz(3)
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("api_keys")
+}
+
+/// Every authorization decision on every surface (web, MCP, Slack, services).
+model AuditEvent {
+  id         BigInt   @id @default(autoincrement())
+  ts         DateTime @default(now()) @db.Timestamptz(3)
+  surface    String   @db.VarChar(20)
+  userId     String?  @map("user_id") @db.VarChar(50)
+  role       String?  @db.VarChar(20)
+  action     String   @db.VarChar(20)
+  target     String   @db.VarChar(100)
+  args       Json     @default("{}")
+  decision   String   @db.VarChar(10)
+  reason     String?
+  durationMs Float?   @map("duration_ms")
+  resultSize Int?     @map("result_size")
+
+  @@index([ts])
+  @@index([userId, ts])
+  @@map("audit_events")
 }

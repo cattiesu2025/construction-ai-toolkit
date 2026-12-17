@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { api, type Role, type UserRow } from '../lib/api';
+import { api, type ApiKeyRow, type Role, type UserRow } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Page } from './DashboardPage';
 import { RoleBadge } from './LoginPage';
@@ -8,7 +8,6 @@ import { RoleBadge } from './LoginPage';
 export default function UsersPage() {
   const { me } = useAuth();
   const { data, error } = useQuery({ queryKey: ['users'], queryFn: api.users });
-  const { data: projects = [] } = useQuery({ queryKey: ['projects'], queryFn: api.projects });
   const { data: meta } = useQuery({ queryKey: ['meta'], queryFn: api.meta, staleTime: Infinity });
   const [editing, setEditing] = useState<UserRow | 'new' | null>(null);
 
@@ -18,8 +17,8 @@ export default function UsersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Permissions</h1>
           <p className="text-sm text-stone-500 max-w-2xl">
-            Users, roles and project scope live in <span className="mono">config/users.json</span>. Changes here apply
-            straight away to this site, the Slack bot and the MCP server — they all read the same file.
+            Users, roles, project scope and API keys live in the app database. The app service checks them on every
+            request — from this site, the Slack bot and the MCP server alike — so changes apply straight away.
           </p>
         </div>
         <button className="btn btn-primary" onClick={() => setEditing('new')}>+ Add user</button>
@@ -47,7 +46,7 @@ export default function UsersPage() {
                 </td>
                 <td className="px-4 py-2.5">{u.crew ?? <span className="text-stone-400">—</span>}</td>
                 <td className="px-4 py-2.5 text-xs text-stone-500">
-                  {u.apiKeys} API key{u.apiKeys === 1 ? '' : 's'}{u.slackLinked ? ' · Slack' : ''}
+                  {activeKeys(u.apiKeys)} API key{activeKeys(u.apiKeys) === 1 ? '' : 's'}{u.slackId ? ' · Slack' : ''}
                 </td>
                 <td className="px-4 py-2.5 text-right"><button className="btn" onClick={() => setEditing(u)}>Edit</button></td>
               </tr>
@@ -60,8 +59,8 @@ export default function UsersPage() {
         <section>
           <h2 className="text-lg font-semibold mb-1">What each role can do</h2>
           <p className="text-sm text-stone-500 mb-3">
-            Role policy is code, not data: the web actions are enforced by the NestJS API, the agent tools by
-            <span className="mono"> core_tools.authz</span> for the Slack bot and MCP server.
+            Role policy is code, not data (<span className="mono">web/api/src/domain/policy.ts</span>): the app service
+            enforces both the web actions and the agent tools, which the AI service only runs once allowed.
           </p>
           <div className="card overflow-hidden">
             <table className="w-full text-sm">
@@ -88,8 +87,9 @@ export default function UsersPage() {
       )}
 
       {editing && (
-        <UserDialog user={editing} self={me?.userId ?? ''} crews={data?.crews ?? []}
-          projectIds={projects.map((p) => p.projectId)} roles={meta?.roles ?? ['admin', 'pm', 'worker']}
+        <UserDialog user={typeof editing === 'string' ? editing : data?.users.find((u) => u.id === editing.id) ?? editing}
+          self={me?.userId ?? ''} crews={data?.crews ?? []}
+          projectIds={(data?.projects ?? []).map((p) => p.projectId)} roles={meta?.roles ?? ['admin', 'pm', 'worker']}
           onClose={() => setEditing(null)} />
       )}
     </Page>
@@ -131,6 +131,7 @@ function UserDialog({
   const [all, setAll] = useState(!isNew && user.projects === '*');
   const [selected, setSelected] = useState<string[]>(isNew || user.projects === '*' ? [] : user.projects);
   const [crew, setCrew] = useState(isNew ? '' : user.crew ?? '');
+  const [slackId, setSlackId] = useState(isNew ? '' : user.slackId ?? '');
   const [disabled, setDisabled] = useState(!isNew && user.disabled);
   const isSelf = !isNew && user.id === self;
 
@@ -139,8 +140,10 @@ function UserDialog({
       const body = {
         name,
         role,
-        projects: role === 'admin' && all ? ('*' as const) : selected,
+        allProjects: role === 'admin' && all,
+        projects: role === 'admin' && all ? [] : selected,
         crew: role === 'worker' ? crew : null,
+        slackId: slackId.trim() || null,
         disabled,
       };
       return isNew ? api.createUser({ id, ...body }) : api.updateUser(user.id, body);
@@ -212,6 +215,12 @@ function UserDialog({
           </label>
         )}
 
+        <label className="block"><span className="label">Slack member id</span>
+          <input className="input mono" value={slackId} onChange={(e) => setSlackId(e.target.value)} placeholder="U0123ABCD (optional)" />
+        </label>
+
+        {!isNew && <ApiKeys userId={user.id} keys={user.apiKeys} />}
+
         {!isNew && (
           <label className={`flex items-center gap-2 text-sm ${isSelf ? 'opacity-40' : ''}`}>
             <input type="checkbox" checked={disabled} disabled={isSelf} onChange={(e) => setDisabled(e.target.checked)} className="accent-bad" />
@@ -223,9 +232,62 @@ function UserDialog({
         <div className="flex gap-2 pt-2">
           <button className="btn btn-primary" disabled={save.isPending}>{isNew ? 'Create user' : 'Save'}</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
-          {isNew && <span className="ml-auto self-center text-xs text-stone-500">Issue an API key with <span className="mono">construction-mcp-keygen</span></span>}
+          {isNew && <span className="ml-auto self-center text-xs text-stone-500">Issue API keys after creating the user.</span>}
         </div>
       </form>
+    </div>
+  );
+}
+
+function activeKeys(keys: ApiKeyRow[]) {
+  return keys.filter((k) => !k.revoked).length;
+}
+
+function ApiKeys({ userId, keys }: { userId: string; keys: ApiKeyRow[] }) {
+  const qc = useQueryClient();
+  const [label, setLabel] = useState('');
+  const [issued, setIssued] = useState<string | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ['users'] });
+  const issue = useMutation({
+    mutationFn: () => api.issueApiKey(userId, label.trim() || undefined),
+    onSuccess: (r) => {
+      setIssued(r.key);
+      setLabel('');
+      void refresh();
+    },
+  });
+  const revoke = useMutation({ mutationFn: (keyId: number) => api.revokeApiKey(userId, keyId), onSuccess: () => void refresh() });
+  const fmt = (d: string | null) => (d ? new Date(d).toLocaleDateString('en-AU') : 'never');
+  const live = keys.filter((k) => !k.revoked);
+
+  return (
+    <div>
+      <span className="label">API keys (web sign-in, MCP clients)</span>
+      {live.length > 0 && (
+        <ul className="mb-2 divide-y divide-line rounded border border-line text-sm">
+          {live.map((k) => (
+            <li key={k.id} className="flex items-center gap-2 px-3 py-1.5">
+              <span className="font-medium">{k.label ?? `key #${k.id}`}</span>
+              <span className="text-xs text-stone-500">created {fmt(k.createdAt)} · last used {fmt(k.lastUsedAt)}</span>
+              <button type="button" className="ml-auto text-xs text-bad hover:underline" disabled={revoke.isPending}
+                onClick={() => revoke.mutate(k.id)}>Revoke</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {issued ? (
+        <div className="rounded border border-hivis bg-hivis/5 p-2 text-sm">
+          <div className="text-xs text-stone-600 mb-1">Copy this key now — it is stored only as a hash and won't be shown again.</div>
+          <code className="mono break-all select-all">{issued}</code>
+          <button type="button" className="btn ml-2" onClick={() => navigator.clipboard?.writeText(issued)}>Copy</button>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Label, e.g. Claude Desktop" />
+          <button type="button" className="btn whitespace-nowrap" disabled={issue.isPending} onClick={() => issue.mutate()}>Issue key</button>
+        </div>
+      )}
+      {(issue.error || revoke.error) && <p className="text-sm text-bad mt-1">{((issue.error || revoke.error) as Error).message}</p>}
     </div>
   );
 }

@@ -23,7 +23,9 @@ from delay_agent import notifier
 from delay_agent.explain import explain, render_alert, template_explanation
 from delay_agent.investigate import Investigation, investigate
 from delay_agent.prompts import SYSTEM_PROMPT
-from core_tools import clock, compliance, defects, dependencies, history, risk, schedule, weather
+from core_tools import (
+    clock, compliance, defects, dependencies, history, project_source, risk, schedule, weather,
+)
 from core_tools.llm import LLMProvider, ToolCall, get_provider, run_tool_loop
 
 RULES_ONLY = "rules"
@@ -259,14 +261,17 @@ def run_delay_agent(
     """
     mode = mode or config.AGENT_MODE
     spec = model or config.AGENT_MODEL
-    if mode == "hybrid":
-        if provider is None and spec != RULES_ONLY:
-            provider = get_provider(spec)
-        return _run_hybrid(project_id, provider)
-    if mode == "autonomous":
-        if spec == RULES_ONLY and provider is None:
-            raise ValueError('model "rules" needs hybrid mode')
-        return _run_autonomous(project_id, max_iterations, provider or get_provider(spec))
+    # One consistent snapshot of the project for the whole run (and one fetch
+    # from the app service, however many tools the run calls).
+    with project_source.request_scope():
+        if mode == "hybrid":
+            if provider is None and spec != RULES_ONLY:
+                provider = get_provider(spec)
+            return _run_hybrid(project_id, provider)
+        if mode == "autonomous":
+            if spec == RULES_ONLY and provider is None:
+                raise ValueError('model "rules" needs hybrid mode')
+            return _run_autonomous(project_id, max_iterations, provider or get_provider(spec))
     raise ValueError(f"Unknown mode {mode!r}; use 'hybrid' or 'autonomous'")
 
 

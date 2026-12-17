@@ -1,142 +1,200 @@
 import {
-  BadRequestException, Body, Controller, Get, NotFoundException, Param, Patch, Post, Query,
+  BadRequestException, Body, ConflictException, Controller, Delete, Get, NotFoundException, Param,
+  ParseIntPipe, Patch, Post, Query,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import {
-  ArrayNotEmpty, IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches,
+  IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateIf,
 } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
-import { AccessService } from '../auth/access.service';
-import { CurrentUser } from '../auth/auth.guard';
-import { UserDirectory } from '../auth/user-directory.service';
-import { ALL_PROJECTS, can, PolicyError, ROLES, type Principal, type UserEntry } from '../domain/policy';
+import { AccessService, CallerCtx, type Caller } from '../auth/access.service';
+import { UsersService } from '../auth/users.service';
+import { can, PolicyError, ROLES, validateUser, type Role } from '../domain/policy';
 import { PrismaService } from '../prisma/prisma.service';
 
 class UpdateUserDto {
   @IsOptional() @IsString() @Length(1, 200) name?: string;
-  @IsOptional() @IsIn(ROLES as unknown as string[]) role?: string;
-  /** "*" (admins only) or a list of project ids */
-  @IsOptional() projects?: string | string[];
-  @IsOptional() @IsString() crew?: string | null;
+  @IsOptional() @IsIn(ROLES as unknown as string[]) role?: Role;
+  @IsOptional() @IsBoolean() allProjects?: boolean;
+  @IsOptional() @IsArray() @IsString({ each: true }) projects?: string[];
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() crew?: string | null;
+  @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() @Length(1, 30) slackId?: string | null;
   @IsOptional() @IsBoolean() disabled?: boolean;
 }
 
 class CreateUserDto extends UpdateUserDto {
   @IsString() @Matches(/^[a-z0-9][a-z0-9._-]{1,49}$/, { message: 'id: lowercase letters, digits, . _ -' })
   id: string;
-  @IsIn(ROLES as unknown as string[]) declare role: string;
+  @IsString() @Length(1, 200) declare name: string;
+  @IsIn(ROLES as unknown as string[]) declare role: Role;
 }
 
-class ProjectListDto {
-  @IsArray() @ArrayNotEmpty() @IsString({ each: true }) projects: string[];
+class IssueKeyDto {
+  @IsOptional() @IsString() @Length(1, 100) label?: string;
 }
 
-/** Public view of a users.json entry: never returns API key hashes. */
-function userView(u: UserEntry) {
+const userInclude = {
+  projects: { select: { projectId: true }, orderBy: { projectId: 'asc' } },
+  apiKeys: { orderBy: { createdAt: 'desc' } },
+} satisfies Prisma.UserInclude;
+type UserRow = Prisma.UserGetPayload<{ include: typeof userInclude }>;
+
+/** Never returns key hashes. */
+function userView(u: UserRow) {
   return {
     id: u.id,
-    name: u.name ?? u.id,
+    name: u.name,
     role: u.role,
-    projects: u.projects,
-    crew: u.crew ?? null,
-    slackLinked: Boolean(u.slack_id),
-    apiKeys: u.api_key_sha256?.length ?? 0,
-    disabled: Boolean(u.disabled),
+    projects: u.allProjects ? '*' : u.projects.map((p) => p.projectId),
+    crew: u.crew,
+    slackId: u.slackId,
+    disabled: u.disabled,
+    apiKeys: u.apiKeys.map((k) => ({
+      id: k.id,
+      label: k.label,
+      createdAt: k.createdAt.toISOString(),
+      lastUsedAt: k.lastUsedAt?.toISOString() ?? null,
+      revoked: Boolean(k.revokedAt),
+    })),
   };
 }
 
 @Controller()
 export class UsersController {
   constructor(
-    private readonly users: UserDirectory,
     private readonly db: PrismaService,
+    private readonly users: UsersService,
     private readonly access: AccessService,
     private readonly audit: AuditService,
   ) {}
 
-  private requireAdmin(p: Principal, target: string, args: Record<string, unknown> = {}) {
-    return this.access.require(can(p, 'users.manage'), p, target, args, 'admin only');
+  private requireAdmin(c: Caller, target: string, args: Record<string, unknown> = {}) {
+    return this.access.require(can(c.principal, 'users.manage'), c, target, args, 'admin only');
   }
 
   @Get('users')
-  async list(@CurrentUser() p: Principal) {
-    await this.requireAdmin(p, 'users.list');
-    const crews = await this.db.task.findMany({ distinct: ['assignedCrew'], select: { assignedCrew: true } });
-    return {
-      users: this.users.entries().map(userView),
-      crews: crews.map((c) => c.assignedCrew).sort(),
-    };
+  async list(@CallerCtx() c: Caller) {
+    await this.requireAdmin(c, 'users.list');
+    const [users, crews, projects] = await Promise.all([
+      this.db.user.findMany({ include: userInclude, orderBy: { id: 'asc' } }),
+      this.db.task.findMany({ distinct: ['assignedCrew'], select: { assignedCrew: true }, orderBy: { assignedCrew: 'asc' } }),
+      this.db.project.findMany({ select: { projectId: true, projectName: true }, orderBy: { projectId: 'asc' } }),
+    ]);
+    return { users: users.map(userView), crews: crews.map((x) => x.assignedCrew), projects };
   }
 
   @Post('users')
-  async create(@CurrentUser() p: Principal, @Body() body: CreateUserDto) {
-    await this.requireAdmin(p, 'users.create', { id: body.id });
-    await this.checkProjects(body.projects);
-    const entry: UserEntry = { id: body.id, name: body.name ?? body.id, role: body.role, projects: body.projects ?? [] };
-    if (body.crew) entry.crew = body.crew;
-    const users = this.apply((list) => {
-      if (list.some((u) => u.id === body.id)) throw new PolicyError(`user ${body.id} already exists`);
-      list.push(entry);
+  async create(@CallerCtx() c: Caller, @Body() body: CreateUserDto) {
+    await this.requireAdmin(c, 'users.create', { id: body.id });
+    const shape = {
+      role: body.role,
+      allProjects: Boolean(body.allProjects),
+      projects: body.projects ?? [],
+      crew: body.role === 'worker' ? body.crew ?? null : null,
+    };
+    this.validate(shape);
+    await this.checkProjects(shape.projects);
+    if (await this.db.user.findUnique({ where: { id: body.id } })) throw new ConflictException(`user ${body.id} already exists`);
+    const user = await this.db.user.create({
+      data: {
+        id: body.id,
+        name: body.name,
+        role: shape.role,
+        allProjects: shape.allProjects,
+        crew: shape.crew,
+        slackId: body.slackId || null,
+        projects: shape.allProjects ? undefined : { create: shape.projects.map((projectId) => ({ projectId })) },
+      },
+      include: userInclude,
     });
-    await this.audit.record(p, 'users.create', { id: body.id, role: body.role }, 'allow');
-    return userView(users.find((u) => u.id === body.id)!);
+    await this.access.allow(c, 'users.create', { id: body.id, role: body.role });
+    return userView(user);
   }
 
   @Patch('users/:id')
-  async update(@CurrentUser() p: Principal, @Param('id') id: string, @Body() body: UpdateUserDto) {
-    await this.requireAdmin(p, 'users.update', { id });
+  async update(@CallerCtx() c: Caller, @Param('id') id: string, @Body() body: UpdateUserDto) {
+    await this.requireAdmin(c, 'users.update', { id });
     // Guard against an admin locking everyone (including themselves) out.
-    if (id === p.userId && ((body.role && body.role !== 'admin') || body.disabled)) {
+    if (id === c.principal.userId && ((body.role && body.role !== 'admin') || body.disabled)) {
       throw new BadRequestException('you cannot demote or disable your own account');
     }
-    await this.checkProjects(body.projects);
-    const users = this.apply((list) => {
-      const u = list.find((x) => x.id === id);
-      if (!u) throw new NotFoundException(`user ${id} not found`);
-      if (body.name !== undefined) u.name = body.name;
-      if (body.role !== undefined) u.role = body.role;
-      if (body.projects !== undefined) u.projects = body.projects;
-      if (body.crew !== undefined) {
-        if (body.crew) u.crew = body.crew;
-        else delete u.crew;
-      }
-      if (body.disabled !== undefined) {
-        if (body.disabled) u.disabled = true;
-        else delete u.disabled;
-      }
-      // Moving off admin with "*" scope must pick explicit projects.
-      if (u.role !== 'admin' && u.projects === ALL_PROJECTS) {
-        throw new PolicyError('only admins may have access to all projects; choose projects');
-      }
+    const current = await this.db.user.findUnique({ where: { id }, include: userInclude });
+    if (!current) throw new NotFoundException(`user ${id} not found`);
+
+    const role = body.role ?? current.role;
+    const allProjects = role === 'admin' ? body.allProjects ?? current.allProjects : false;
+    const projects = body.projects ?? current.projects.map((p) => p.projectId);
+    const crew = role === 'worker' ? (body.crew !== undefined ? body.crew : current.crew) : null;
+    this.validate({ role, allProjects, projects, crew });
+    await this.checkProjects(projects);
+
+    const user = await this.db.$transaction(async (tx) => {
+      await tx.userProject.deleteMany({ where: { userId: id } });
+      return tx.user.update({
+        where: { id },
+        data: {
+          name: body.name,
+          role,
+          allProjects,
+          crew,
+          slackId: body.slackId === undefined ? undefined : body.slackId || null,
+          disabled: body.disabled,
+          projects: allProjects ? undefined : { create: projects.map((projectId) => ({ projectId })) },
+        },
+        include: userInclude,
+      });
     });
-    await this.audit.record(p, 'users.update', { id, fields: Object.keys(body) }, 'allow');
-    return userView(users.find((u) => u.id === id)!);
+    await this.access.allow(c, 'users.update', { id, fields: Object.keys(body) });
+    return userView(user);
   }
 
-  @Post('users/:id/projects')
-  async setProjects(@CurrentUser() p: Principal, @Param('id') id: string, @Body() body: ProjectListDto) {
-    return this.update(p, id, { projects: body.projects });
+  /** Issue a personal API key. The plaintext is in this response only. */
+  @Post('users/:id/api-keys')
+  async issueKey(@CallerCtx() c: Caller, @Param('id') id: string, @Body() body: IssueKeyDto) {
+    // Admins issue keys for anyone; everyone may issue their own.
+    const allowed = id === c.principal.userId || can(c.principal, 'users.manage');
+    await this.access.require(allowed, c, 'api_key.issue', { id }, 'admin only');
+    if (!(await this.db.user.findUnique({ where: { id } }))) throw new NotFoundException(`user ${id} not found`);
+    const issued = await this.users.issueApiKey(id, body.label ?? null);
+    await this.access.allow(c, 'api_key.issue', { id, key_id: issued.id });
+    return issued;
+  }
+
+  @Delete('users/:id/api-keys/:keyId')
+  async revokeKey(@CallerCtx() c: Caller, @Param('id') id: string, @Param('keyId', ParseIntPipe) keyId: number) {
+    const allowed = id === c.principal.userId || can(c.principal, 'users.manage');
+    await this.access.require(allowed, c, 'api_key.revoke', { id, key_id: keyId }, 'admin only');
+    const { count } = await this.db.apiKey.updateMany({
+      where: { id: keyId, userId: id, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (!count) throw new NotFoundException('active key not found');
+    await this.access.allow(c, 'api_key.revoke', { id, key_id: keyId });
+    return { revoked: keyId };
   }
 
   @Get('audit')
-  async auditLog(@CurrentUser() p: Principal, @Query('limit') limit = '200') {
-    await this.access.require(can(p, 'audit.view'), p, 'audit.view', {}, 'admin only');
-    return this.audit.recent(Math.min(1000, Math.max(1, Number(limit) || 200)));
+  async auditLog(
+    @CallerCtx() c: Caller,
+    @Query('limit') limit = '200',
+    @Query('surface') surface?: string,
+    @Query('decision') decision?: string,
+  ) {
+    await this.access.require(can(c.principal, 'audit.view'), c, 'audit.view', {}, 'admin only');
+    return this.audit.recent(Math.min(1000, Math.max(1, Number(limit) || 200)), { surface, decision });
   }
 
-  private apply(change: (users: UserEntry[]) => void): UserEntry[] {
+  private validate(shape: Parameters<typeof validateUser>[0]) {
     try {
-      return this.users.update(change);
+      validateUser(shape);
     } catch (err) {
       if (err instanceof PolicyError) throw new BadRequestException(err.message);
       throw err;
     }
   }
 
-  private async checkProjects(projects: string | string[] | undefined) {
-    if (projects === undefined || projects === ALL_PROJECTS) return;
-    if (!Array.isArray(projects) || projects.some((x) => typeof x !== 'string')) {
-      throw new BadRequestException('projects must be "*" or a list of project ids');
-    }
+  private async checkProjects(projects: string[]) {
+    if (!projects.length) return;
     const found = await this.db.project.count({ where: { projectId: { in: projects } } });
     if (found !== new Set(projects).size) throw new BadRequestException('unknown project id in projects');
   }
