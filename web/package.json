@@ -1,0 +1,12 @@
+{
+  "name": "construction-web",
+  "private": true,
+  "workspaces": ["api", "client"],
+  "scripts": {
+    "dev": "npm run dev --workspace api & npm run dev --workspace client",
+    "dev:api": "npm run dev --workspace api",
+    "dev:client": "npm run dev --workspace client",
+    "build": "npm run build --workspace api && npm run build --workspace client",
+    "test": "npm test --workspace api"
+  }
+}

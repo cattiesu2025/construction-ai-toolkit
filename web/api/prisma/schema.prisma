@@ -1,0 +1,112 @@
+// Read-model of the tables owned by the Python core-tools package.
+//
+// Alembic migrations (packages/core-tools/src/core_tools/migrations) are the
+// source of truth for the schema. This file was produced by `prisma db pull`
+// and renamed to camelCase with @map; never run `prisma migrate` against it.
+// After an Alembic migration: `npm run prisma:pull`, re-apply the renames,
+// `npm run prisma:generate`.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  projectId      String   @id(map: "pk_projects") @map("project_id") @db.VarChar(20)
+  projectName    String   @map("project_name") @db.VarChar(200)
+  client         String   @db.VarChar(200)
+  location       String   @db.VarChar(200)
+  city           String   @db.VarChar(100)
+  latitude       Float
+  longitude      Float
+  startDate      DateTime @map("start_date") @db.Date
+  plannedEndDate DateTime @map("planned_end_date") @db.Date
+  budgetAud      Decimal  @map("budget_aud") @db.Decimal(14, 2)
+  projectType    String   @map("project_type") @db.VarChar(100)
+  projectManager String   @map("project_manager") @db.VarChar(200)
+
+  tasks      Task[]
+  defects    Defect[]
+  compliance ComplianceRecord[]
+
+  @@map("projects")
+}
+
+model Task {
+  taskId            String    @id(map: "pk_tasks") @map("task_id") @db.VarChar(20)
+  projectId         String    @map("project_id") @db.VarChar(20)
+  taskName          String    @map("task_name") @db.VarChar(200)
+  taskType          String    @map("task_type") @db.VarChar(100)
+  plannedStart      DateTime  @map("planned_start") @db.Date
+  plannedEnd        DateTime  @map("planned_end") @db.Date
+  actualStart       DateTime? @map("actual_start") @db.Date
+  actualEnd         DateTime? @map("actual_end") @db.Date
+  actualProgressPct Float     @default(0) @map("actual_progress_pct")
+  assignedCrew      String    @map("assigned_crew") @db.VarChar(100)
+  location          String    @db.VarChar(200)
+  isCriticalPath    Boolean   @default(false) @map("is_critical_path")
+  notes             String?
+
+  project      Project          @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_tasks_project_id_projects")
+  defects      Defect[]
+  successors   TaskDependency[] @relation("predecessor")
+  predecessors TaskDependency[] @relation("successor")
+
+  @@index([projectId], map: "ix_tasks_project_id")
+  @@index([projectId, assignedCrew], map: "ix_tasks_project_id_assigned_crew")
+  @@map("tasks")
+}
+
+model TaskDependency {
+  predecessorId String @map("predecessor_id") @db.VarChar(20)
+  successorId   String @map("successor_id") @db.VarChar(20)
+
+  predecessor Task @relation("predecessor", fields: [predecessorId], references: [taskId], onDelete: Cascade, onUpdate: NoAction, map: "fk_task_dependencies_predecessor_id_tasks")
+  successor   Task @relation("successor", fields: [successorId], references: [taskId], onDelete: Cascade, onUpdate: NoAction, map: "fk_task_dependencies_successor_id_tasks")
+
+  @@id([predecessorId, successorId], map: "pk_task_dependencies")
+  @@index([successorId], map: "ix_task_dependencies_successor_id")
+  @@map("task_dependencies")
+}
+
+model Defect {
+  defectId     String    @id(map: "pk_defects") @map("defect_id") @db.VarChar(20)
+  projectId    String    @map("project_id") @db.VarChar(20)
+  taskId       String?   @map("task_id") @db.VarChar(20)
+  defectType   String    @map("defect_type") @db.VarChar(30)
+  severity     String    @db.VarChar(20)
+  description  String
+  reportedDate DateTime  @map("reported_date") @db.Date
+  resolvedDate DateTime? @map("resolved_date") @db.Date
+  status       String    @db.VarChar(20)
+  reportedBy   String    @map("reported_by") @db.VarChar(200)
+  costToFixAud Decimal   @default(0) @map("cost_to_fix_aud") @db.Decimal(14, 2)
+
+  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_defects_project_id_projects")
+  task    Task?   @relation(fields: [taskId], references: [taskId], onUpdate: NoAction, map: "fk_defects_task_id_tasks")
+
+  @@index([projectId, defectType], map: "ix_defects_project_id_defect_type")
+  @@map("defects")
+}
+
+model ComplianceRecord {
+  complianceId     String   @id(map: "pk_compliance_records") @map("compliance_id") @db.VarChar(20)
+  projectId        String   @map("project_id") @db.VarChar(20)
+  regulationCode   String   @map("regulation_code") @db.VarChar(50)
+  regulationName   String   @map("regulation_name") @db.VarChar(200)
+  category         String   @db.VarChar(100)
+  status           String   @db.VarChar(20)
+  lastChecked      DateTime @map("last_checked") @db.Date
+  dueDate          DateTime @map("due_date") @db.Date
+  responsibleParty String   @map("responsible_party") @db.VarChar(200)
+  notes            String?
+
+  project Project @relation(fields: [projectId], references: [projectId], onDelete: Cascade, onUpdate: NoAction, map: "fk_compliance_records_project_id_projects")
+
+  @@index([projectId], map: "ix_compliance_records_project_id")
+  @@map("compliance_records")
+}

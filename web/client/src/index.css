@@ -1,0 +1,43 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+  --color-ink: #1c1f23;
+  --color-paper: #f5f3ef;
+  --color-line: #dedad2;
+  --color-hivis: #f2700e;   /* safety orange: actions and critical path */
+  --color-ok: #2f7d5b;
+  --color-warn: #c58a12;
+  --color-bad: #c2412d;
+}
+
+body {
+  @apply bg-paper text-ink font-sans antialiased;
+}
+
+.card {
+  @apply bg-white border border-line rounded-md;
+}
+.btn {
+  @apply inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-sm font-medium border border-line bg-white hover:bg-stone-50 disabled:opacity-40 disabled:cursor-not-allowed;
+}
+.btn-primary {
+  @apply bg-ink text-white border-ink hover:bg-black;
+}
+.btn-danger {
+  @apply text-bad border-bad/40 hover:bg-red-50;
+}
+.input {
+  @apply w-full rounded border border-line bg-white px-2.5 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-hivis/40 focus:border-hivis;
+}
+.label {
+  @apply block text-xs font-medium uppercase tracking-wide text-stone-500 mb-1;
+}
+.mono {
+  @apply font-mono text-[0.8em];
+}
+
+.read-only .react-flow__handle {
+  visibility: hidden;
+}
