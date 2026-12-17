@@ -3,9 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { IsString } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { appConfig } from '../config';
-import {
-  AGENT_TOOLS, allowedTools, ROLE_TOOLS, ROLE_WEB_ACTIONS, ROLES, WEB_ACTIONS, type Principal,
-} from '../domain/policy';
+import { allowedTools, WEB_ACTIONS, type Principal, type WebAction } from '../domain/policy';
 import { PrismaService } from '../prisma/prisma.service';
 import { CallerCtx, type Caller } from './access.service';
 import { API_KEY_PREFIX } from './api-keys';
@@ -26,9 +24,11 @@ export function principalView(p: Principal) {
     userId: p.userId,
     name: p.name,
     role: p.role,
+    roleName: p.roleName,
+    crewScoped: p.crewScoped,
     projects: p.projects === 'all' ? '*' : [...p.projects].sort(),
     crew: p.crew,
-    actions: [...ROLE_WEB_ACTIONS[p.role]],
+    actions: (Object.keys(WEB_ACTIONS) as WebAction[]).filter((a) => p.permissions.has(a)),
     agentTools: allowedTools(p),
   };
 }
@@ -54,16 +54,8 @@ export class AuthController {
   @Public()
   @Get('meta')
   meta() {
-    return {
-      asOfDate: this.cfg.asOfDate,
-      devLogin: this.cfg.devLogin,
-      roles: ROLES,
-      webActions: WEB_ACTIONS,
-      agentTools: AGENT_TOOLS,
-      matrix: Object.fromEntries(
-        ROLES.map((r) => [r, { web: [...ROLE_WEB_ACTIONS[r]], agent: [...ROLE_TOOLS[r]] }]),
-      ),
-    };
+    // Roles and their permissions are data now: GET /api/roles (admins).
+    return { asOfDate: this.cfg.asOfDate, devLogin: this.cfg.devLogin };
   }
 
   /** Local demo only: lets the login page offer a user picker. */

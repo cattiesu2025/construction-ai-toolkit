@@ -39,8 +39,10 @@ server. `web/client` is the web app on top of it.
   (`prisma/migrations/`, with hand-written `CHECK` constraints appended);
   the AI service's Alembic owns `construction_ai`. Neither touches the other's
   tables: the AI service reads projects from `/api/internal`.
-- **One place for access control.** `src/domain/policy.ts` holds the roles,
-  web actions, agent tools and scope rules. Every agent tool call — from the
+- **One place for access control.** Roles are data (`roles`,
+  `role_permissions`), edited on the Permissions page and checked on every
+  request; `src/domain/policy.ts` defines what each permission means, which are
+  unsafe for crew-scoped roles, and the scope rules. Every agent tool call — from the
   Slack bot or an MCP client — comes through `POST /api/tools/:name`:
   authorize → forward to the AI service → filter the result to the caller's
   scope → audit.
@@ -52,13 +54,23 @@ server. `web/client` is the web app on top of it.
   their projects takes effect at once.
 - **One audit trail.** Every decision is a row in `audit_events`.
 
-### Web permissions
+### Roles
+
+Admins add roles, tick permissions in the role × permission matrix and save;
+every change is audited (`roles.create`, `roles.update` with what was granted
+and revoked, `roles.delete`). Guards: the built-in `admin` role always has every
+permission; you cannot remove `users.manage` from your own role or move
+yourself to a role without it; a role still assigned to users cannot be
+deleted; a role cannot become crew-scoped while its users have no crew.
+
+Default web permissions:
 
 | Action | admin | pm | worker |
 |--------|:-----:|:--:|:------:|
 | View projects in scope | ✓ | ✓ | ✓ (own crew's tasks only) |
 | Update progress (actual dates, %, notes) | ✓ | ✓ | ✓ (own crew only) |
 | Create / edit / delete tasks and dependencies | ✓ | ✓ (own projects) | — |
+| See defects and compliance | ✓ | ✓ (own projects) | — |
 | See AI risk and forecast | ✓ | ✓ (own projects) | — |
 | Manage users, roles and API keys | ✓ | — | — |
 | Read the audit log | ✓ | — | — |

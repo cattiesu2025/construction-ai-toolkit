@@ -79,9 +79,8 @@ export class ProjectsController {
         completedTasks: tasks.filter((t) => t.actualProgressPct >= 100).length,
         overdueTasks: tasks.filter((t) => isOverdue(t, today)).length,
         criticalOverdue: tasks.filter((t) => t.isCriticalPath && isOverdue(t, today)).length,
-        // Workers see schedule data only, as on the agent surfaces.
-        openDefects: p.role === 'worker' ? null : countBy(proj.defects.map((d) => d.severity)),
-        compliance: p.role === 'worker' ? null : countBy(proj.compliance.map((c) => c.status)),
+        openDefects: can(p, 'project.risk') ? countBy(proj.defects.map((d) => d.severity)) : null,
+        compliance: can(p, 'project.risk') ? countBy(proj.compliance.map((c) => c.status)) : null,
         progress: summariseProgress(tasks, today),
         canEdit: canEditTasks(p, proj.projectId),
       };
@@ -131,7 +130,7 @@ export class ProjectsController {
     const deps = await this.db.taskDependency.findMany({
       where: { predecessorId: { in: [...visible] }, successorId: { in: [...visible] } },
     });
-    const hideRisk = p.role === 'worker';
+    const hideRisk = !can(p, 'project.risk');
     return {
       projectId: proj.projectId,
       projectName: proj.projectName,
@@ -147,7 +146,7 @@ export class ProjectsController {
       progress: summariseProgress(tasks, today),
       canEdit: canEditTasks(p, proj.projectId),
       canSeeInsights: can(p, 'project.insights'),
-      scopedToCrew: p.role === 'worker' ? p.crew : null,
+      scopedToCrew: p.crewScoped ? p.crew : null,
       tasks: tasks.map((t) => taskView(t, today, p)),
       dependencies: deps.map((d) => ({ predecessorId: d.predecessorId, successorId: d.successorId })),
       defects: hideRisk

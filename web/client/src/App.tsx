@@ -55,7 +55,7 @@ function Shell({ children, need }: { children: ReactNode; need?: string }) {
         <div className="border-t border-white/10 p-3 text-sm">
           <div className="text-white">{me.name}</div>
           <div className="text-xs text-stone-500">
-            {me.role}{me.crew ? ` · ${me.crew}` : ''}
+            {me.roleName}{me.crew ? ` · ${me.crew}` : ''}
           </div>
           <button onClick={signOut} className="mt-2 text-xs text-stone-400 hover:text-white underline">Sign out</button>
         </div>

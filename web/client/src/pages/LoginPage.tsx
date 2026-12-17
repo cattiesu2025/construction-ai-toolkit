@@ -74,6 +74,7 @@ export default function LoginPage() {
   );
 }
 
+/** Admin dark, project managers in safety orange, every other (incl. custom) role neutral. */
 export function RoleBadge({ role }: { role: string }) {
   const cls = role === 'admin' ? 'bg-ink text-white' : role === 'pm' ? 'bg-hivis/15 text-hivis' : 'bg-stone-200 text-stone-700';
   return <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${cls}`}>{role}</span>;

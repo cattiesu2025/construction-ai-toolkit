@@ -8,7 +8,7 @@
  * Python reads the same CSV files as its offline fixture, so the two stay
  * in step without sharing a database.
  */
-import { PrismaClient, Role } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import { parse } from 'csv-parse/sync';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -28,7 +28,7 @@ const opt = (s: string) => s || null;
 interface UserJson {
   id: string;
   name?: string;
-  role: Role;
+  role: string; // a roles.id (the migration creates admin, pm, worker)
   projects: '*' | string[];
   crew?: string;
   slack_id?: string;

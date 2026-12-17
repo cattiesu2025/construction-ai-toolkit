@@ -14,6 +14,7 @@ import { InternalController } from './internal/internal.controller';
 import { PrismaModule } from './prisma/prisma.service';
 import { ProjectsController } from './projects/projects.controller';
 import { TasksController } from './tasks/tasks.controller';
+import { RolesController } from './users/roles.controller';
 import { UsersController } from './users/users.controller';
 
 @Module({
@@ -31,7 +32,7 @@ import { UsersController } from './users/users.controller';
     AuditModule,
   ],
   controllers: [
-    AuthController, ProjectsController, TasksController, UsersController, ToolsController, InternalController,
+    AuthController, ProjectsController, TasksController, UsersController, RolesController, ToolsController, InternalController,
   ],
   providers: [UsersService, AccessService, AiClient, { provide: APP_GUARD, useClass: AuthGuard }],
 })

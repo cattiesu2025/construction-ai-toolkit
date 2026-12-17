@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { api, type ApiKeyRow, type Role, type UserRow } from '../lib/api';
+import { RolesMatrix } from '../components/RolesMatrix';
+import { api, type ApiKeyRow, type RoleRow, type UserRow } from '../lib/api';
 import { useAuth } from '../lib/auth';
 import { Page } from './DashboardPage';
 import { RoleBadge } from './LoginPage';
@@ -8,7 +9,8 @@ import { RoleBadge } from './LoginPage';
 export default function UsersPage() {
   const { me } = useAuth();
   const { data, error } = useQuery({ queryKey: ['users'], queryFn: api.users });
-  const { data: meta } = useQuery({ queryKey: ['meta'], queryFn: api.meta, staleTime: Infinity });
+  const { data: roles } = useQuery({ queryKey: ['roles'], queryFn: api.roles });
+  const roleName = (id: string) => roles?.roles.find((r) => r.id === id)?.name ?? id;
   const [editing, setEditing] = useState<UserRow | 'new' | null>(null);
 
   return (
@@ -38,7 +40,7 @@ export default function UsersPage() {
                   <div className="font-medium">{u.name}{u.id === me?.userId && <span className="text-xs text-stone-500"> (you)</span>}</div>
                   <div className="mono text-stone-500">{u.id}</div>
                 </td>
-                <td className="px-4 py-2.5"><RoleBadge role={u.role} />{u.disabled && <span className="ml-2 text-xs text-bad">disabled</span>}</td>
+                <td className="px-4 py-2.5"><RoleBadge role={u.role} /><span className="ml-1.5 text-xs text-stone-500">{roleName(u.role)}</span>{u.disabled && <span className="ml-2 text-xs text-bad">disabled</span>}</td>
                 <td className="px-4 py-2.5">
                   {u.projects === '*'
                     ? <span className="text-xs font-medium">All projects</span>
@@ -55,61 +57,15 @@ export default function UsersPage() {
         </table>
       </div>
 
-      {meta && (
-        <section>
-          <h2 className="text-lg font-semibold mb-1">What each role can do</h2>
-          <p className="text-sm text-stone-500 mb-3">
-            Role policy is code, not data (<span className="mono">web/api/src/domain/policy.ts</span>): the app service
-            enforces both the web actions and the agent tools, which the AI service only runs once allowed.
-          </p>
-          <div className="card overflow-hidden">
-            <table className="w-full text-sm">
-              <thead className="border-b border-line text-xs uppercase tracking-wide text-stone-500">
-                <tr>
-                  <th className="px-4 py-2 text-left font-medium">Permission</th>
-                  {meta.roles.map((r) => <th key={r} className="px-4 py-2 font-medium w-28"><RoleBadge role={r} /></th>)}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line/70">
-                <GroupRow label="Web" cols={meta.roles.length} />
-                {Object.entries(meta.webActions).map(([action, desc]) => (
-                  <MatrixRow key={action} name={action} desc={desc} roles={meta.roles} has={(r) => meta.matrix[r].web.includes(action)} />
-                ))}
-                <GroupRow label="Agent tools (Slack bot, MCP server)" cols={meta.roles.length} />
-                {meta.agentTools.map((tool) => (
-                  <MatrixRow key={tool} name={tool} roles={meta.roles} has={(r) => meta.matrix[r].agent.includes(tool)} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-          <p className="text-xs text-stone-500 mt-2">All permissions are further limited to the user's projects; workers only see their own crew's tasks.</p>
-        </section>
-      )}
+      {roles && <RolesMatrix data={roles} myRole={me?.role ?? ''} />}
 
       {editing && (
         <UserDialog user={typeof editing === 'string' ? editing : data?.users.find((u) => u.id === editing.id) ?? editing}
           self={me?.userId ?? ''} crews={data?.crews ?? []}
-          projectIds={(data?.projects ?? []).map((p) => p.projectId)} roles={meta?.roles ?? ['admin', 'pm', 'worker']}
+          projectIds={(data?.projects ?? []).map((p) => p.projectId)} roles={roles?.roles ?? []}
           onClose={() => setEditing(null)} />
       )}
     </Page>
-  );
-}
-
-function GroupRow({ label, cols }: { label: string; cols: number }) {
-  return <tr className="bg-stone-50"><td colSpan={cols + 1} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-stone-500">{label}</td></tr>;
-}
-
-function MatrixRow({ name, desc, roles, has }: { name: string; desc?: string; roles: Role[]; has: (r: Role) => boolean }) {
-  return (
-    <tr>
-      <td className="px-4 py-2"><span className="mono">{name}</span>{desc && <span className="text-stone-500 text-xs ml-2">{desc}</span>}</td>
-      {roles.map((r) => (
-        <td key={r} className="px-4 py-2 text-center">
-          {has(r) ? <span className="text-ok font-semibold" aria-label="allowed">✓</span> : <span className="text-stone-300" aria-label="denied">—</span>}
-        </td>
-      ))}
-    </tr>
   );
 }
 
@@ -120,29 +76,31 @@ function UserDialog({
   self: string;
   crews: string[];
   projectIds: string[];
-  roles: Role[];
+  roles: RoleRow[];
   onClose: () => void;
 }) {
   const qc = useQueryClient();
   const isNew = user === 'new';
   const [id, setId] = useState(isNew ? '' : user.id);
   const [name, setName] = useState(isNew ? '' : user.name);
-  const [role, setRole] = useState<Role>(isNew ? 'pm' : user.role);
+  const [roleId, setRoleId] = useState(isNew ? (roles.find((r) => !r.system)?.id ?? '') : user.role);
   const [all, setAll] = useState(!isNew && user.projects === '*');
   const [selected, setSelected] = useState<string[]>(isNew || user.projects === '*' ? [] : user.projects);
   const [crew, setCrew] = useState(isNew ? '' : user.crew ?? '');
   const [slackId, setSlackId] = useState(isNew ? '' : user.slackId ?? '');
   const [disabled, setDisabled] = useState(!isNew && user.disabled);
   const isSelf = !isNew && user.id === self;
+  const role = roles.find((r) => r.id === roleId);
+  const allProjects = Boolean(role?.allProjectsAllowed && all);
 
   const save = useMutation({
     mutationFn: () => {
       const body = {
         name,
-        role,
-        allProjects: role === 'admin' && all,
-        projects: role === 'admin' && all ? [] : selected,
-        crew: role === 'worker' ? crew : null,
+        role: roleId,
+        allProjects,
+        projects: allProjects ? [] : selected,
+        crew: role?.crewScoped ? crew : null,
         slackId: slackId.trim() || null,
         disabled,
       };
@@ -150,6 +108,7 @@ function UserDialog({
     },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['users'] });
+      void qc.invalidateQueries({ queryKey: ['roles'] });
       onClose();
     },
   });
@@ -163,7 +122,7 @@ function UserDialog({
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/30 p-4" onClick={onClose}>
-      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="card w-full max-w-lg p-6 space-y-4 shadow-xl">
+      <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="card w-full max-w-lg p-6 space-y-4 shadow-xl max-h-[90vh] overflow-y-auto">
         <h2 className="text-lg font-semibold">{isNew ? 'Add user' : `Edit ${user.name}`}</h2>
         <div className="grid grid-cols-2 gap-3">
           <label><span className="label">User id</span>
@@ -176,25 +135,31 @@ function UserDialog({
 
         <div>
           <span className="label">Role</span>
-          <div className="flex gap-2">
-            {roles.map((r) => (
-              <label key={r} className={`flex-1 cursor-pointer rounded border px-3 py-2 text-sm text-center ${role === r ? 'border-hivis bg-hivis/5 font-medium' : 'border-line'} ${isSelf && r !== 'admin' ? 'opacity-40 cursor-not-allowed' : ''}`}>
-                <input type="radio" name="role" value={r} checked={role === r} disabled={isSelf && r !== 'admin'}
-                  onChange={() => setRole(r)} className="sr-only" />
-                {r === 'pm' ? 'Project manager' : r[0].toUpperCase() + r.slice(1)}
-              </label>
-            ))}
+          <div className="grid grid-cols-2 gap-2">
+            {roles.map((r) => {
+              // You cannot move yourself to a role that can't manage users.
+              const blocked = isSelf && !r.permissions.includes('users.manage');
+              return (
+                <label key={r.id} title={r.description || undefined}
+                  className={`cursor-pointer rounded border px-3 py-2 text-sm ${roleId === r.id ? 'border-hivis bg-hivis/5 font-medium' : 'border-line'} ${blocked ? 'opacity-40 cursor-not-allowed' : ''}`}>
+                  <input type="radio" name="role" value={r.id} checked={roleId === r.id} disabled={blocked}
+                    onChange={() => setRoleId(r.id)} className="sr-only" />
+                  {r.name}
+                  {r.crewScoped && <span className="block text-[11px] font-normal text-stone-500">own crew only</span>}
+                </label>
+              );
+            })}
           </div>
         </div>
 
         <div>
           <span className="label">Projects</span>
-          {role === 'admin' && (
+          {role?.allProjectsAllowed && (
             <label className="flex items-center gap-2 text-sm mb-2">
               <input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} className="accent-hivis" /> All projects
             </label>
           )}
-          {!(role === 'admin' && all) && (
+          {!allProjects && (
             <div className="grid grid-cols-3 gap-1.5">
               {projectIds.map((p) => (
                 <label key={p} className={`flex items-center gap-1.5 rounded border px-2 py-1 text-sm cursor-pointer ${selected.includes(p) ? 'border-ink' : 'border-line'}`}>
@@ -206,7 +171,7 @@ function UserDialog({
           )}
         </div>
 
-        {role === 'worker' && (
+        {role?.crewScoped && (
           <label className="block"><span className="label">Crew</span>
             <select className="input" value={crew} onChange={(e) => setCrew(e.target.value)} required>
               <option value="">Choose a crew…</option>
@@ -230,7 +195,7 @@ function UserDialog({
 
         {save.error && <p className="text-sm text-bad">{(save.error as Error).message}</p>}
         <div className="flex gap-2 pt-2">
-          <button className="btn btn-primary" disabled={save.isPending}>{isNew ? 'Create user' : 'Save'}</button>
+          <button className="btn btn-primary" disabled={save.isPending || !roleId}>{isNew ? 'Create user' : 'Save'}</button>
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           {isNew && <span className="ml-auto self-center text-xs text-stone-500">Issue API keys after creating the user.</span>}
         </div>

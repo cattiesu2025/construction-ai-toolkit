@@ -112,28 +112,58 @@ model ComplianceRecord {
 
 // ---------------------------------------------------------------- identity & access
 
-enum Role {
-  admin
-  pm
-  worker
+/// A role: a named set of permissions plus how its users are scoped.
+/// Admins edit roles on the Permissions page; the policy that interprets them
+/// (what each permission allows, which are crew-safe) is code: src/domain/policy.ts.
+model Role {
+  /// slug, e.g. "pm", "safety_officer" (CHECK: lowercase, 2-32 chars)
+  id                 String   @id @db.VarChar(32)
+  name               String   @db.VarChar(100)
+  description        String   @default("")
+  /// users must have a crew and see / update only their crew's tasks;
+  /// permissions whose results cannot be cut to one crew are refused
+  crewScoped         Boolean  @default(false) @map("crew_scoped")
+  /// users of this role may be given every project
+  allProjectsAllowed Boolean  @default(false) @map("all_projects_allowed")
+  /// built-in admin: always holds every permission, cannot be changed or deleted
+  system             Boolean  @default(false)
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt          DateTime @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  permissions RolePermission[]
+  users       User[]
+
+  @@map("roles")
+}
+
+/// A web action (e.g. "task.edit") or an agent tool (e.g. "check_compliance") a role grants.
+model RolePermission {
+  roleId     String @map("role_id") @db.VarChar(32)
+  permission String @db.VarChar(64)
+  role       Role   @relation(fields: [roleId], references: [id], onDelete: Cascade, onUpdate: Cascade)
+
+  @@id([roleId, permission])
+  @@map("role_permissions")
 }
 
 model User {
   id          String   @id @db.VarChar(50)
   name        String   @db.VarChar(200)
-  role        Role
-  /// true = every project, current and future (admins only, enforced in a CHECK)
+  role        String   @db.VarChar(32)
+  /// true = every project, current and future (only roles with allProjectsAllowed)
   allProjects Boolean  @default(false) @map("all_projects")
-  /// workers see and update only their crew's tasks (required for workers)
+  /// crew-scoped roles see and update only this crew's tasks (required for them)
   crew        String?  @db.VarChar(100)
   slackId     String?  @unique @map("slack_id") @db.VarChar(30)
   disabled    Boolean  @default(false)
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  roleRef  Role          @relation(fields: [role], references: [id], onDelete: Restrict, onUpdate: Cascade)
   projects UserProject[]
   apiKeys  ApiKey[]
 
+  @@index([role])
   @@map("users")
 }
 
@@ -171,7 +201,7 @@ model AuditEvent {
   ts         DateTime @default(now()) @db.Timestamptz(3)
   surface    String   @db.VarChar(20)
   userId     String?  @map("user_id") @db.VarChar(50)
-  role       String?  @db.VarChar(20)
+  role       String?  @db.VarChar(32)
   action     String   @db.VarChar(20)
   target     String   @db.VarChar(100)
   args       Json     @default("{}")

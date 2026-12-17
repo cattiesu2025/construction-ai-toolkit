@@ -1,31 +1,39 @@
 /**
- * The access policy — the only place it is defined.
+ * The access policy — the only place it is interpreted.
  *
  * Every surface reaches project data through this service: the web client
  * directly, the MCP server and Slack bot through /api/tools. The AI service
  * computes tool results but never decides who may see them.
  *
- * Three checks, in order (ported from the former core_tools.authz):
+ * Roles are data (the roles / role_permissions tables, edited on the
+ * Permissions page). What each permission means, and which ones are safe for
+ * a crew-scoped role, is code: below.
+ *
+ * Three checks, in order:
  *   1. Authentication  — the caller maps to a known, enabled user.
- *   2. Permission      — the user's role allows the web action / agent tool.
+ *   2. Permission      — the user's role grants the web action / agent tool.
  *   3. Data scope      — project / task arguments fall inside the user's
- *                        projects; workers are further limited to their crew,
- *                        and tool results are filtered to match.
+ *                        projects; crew-scoped roles are further limited to
+ *                        their crew, and tool results are filtered to match.
  */
 
-export const ROLES = ['admin', 'pm', 'worker'] as const;
-export type Role = (typeof ROLES)[number];
+/** The built-in role: always holds every permission and cannot be edited. */
+export const SYSTEM_ROLE = 'admin';
 
 export interface Principal {
   userId: string;
   name: string;
-  role: Role;
-  /** 'all' = every project (admins only) */
+  role: string;
+  roleName: string;
+  /** sees and updates only `crew`'s tasks */
+  crewScoped: boolean;
+  permissions: ReadonlySet<Permission>;
+  /** 'all' = every project (roles with allProjectsAllowed only) */
   projects: 'all' | ReadonlySet<string>;
   crew: string | null;
 }
 
-// ---------------------------------------------------------------- agent tools
+// ---------------------------------------------------------------- permissions
 
 export const AGENT_TOOLS = [
   'list_projects',
@@ -41,15 +49,6 @@ export const AGENT_TOOLS = [
 ] as const;
 export type AgentTool = (typeof AGENT_TOOLS)[number];
 
-export const ROLE_TOOLS: Record<Role, ReadonlySet<AgentTool>> = {
-  admin: new Set(AGENT_TOOLS),
-  pm: new Set(AGENT_TOOLS),
-  // Building-code text is public reference data and safety clauses matter on site.
-  worker: new Set<AgentTool>([
-    'list_projects', 'get_schedule_data', 'analyze_progress_gap', 'search_regulations', 'get_regulation_clause',
-  ]),
-};
-
 /** How each tool's arguments are scoped. null = reference data, no project scope. */
 export const TOOL_SCOPE: Record<AgentTool, 'project' | 'task' | 'result' | null> = {
   list_projects: 'result', // no arguments; the result is cut to the user's projects
@@ -64,46 +63,127 @@ export const TOOL_SCOPE: Record<AgentTool, 'project' | 'task' | 'result' | null>
   get_regulation_clause: null,
 };
 
-export function isAgentTool(name: string): name is AgentTool {
-  return (AGENT_TOOLS as readonly string[]).includes(name);
-}
-
-export function allowedTools(p: Principal): AgentTool[] {
-  return AGENT_TOOLS.filter((t) => ROLE_TOOLS[p.role].has(t));
-}
-
-// ---------------------------------------------------------------- web actions
-
 export const WEB_ACTIONS = {
   'project.view': 'View projects in scope',
+  'project.risk': 'See defects and compliance',
   'project.insights': 'See AI risk grading and finish-date forecast',
-  'task.progress': 'Update progress on tasks (workers: own crew only)',
+  'task.progress': 'Update progress on tasks (crew-scoped roles: own crew only)',
   'task.edit': 'Create, edit and delete tasks and dependencies',
   'users.manage': 'Edit users, roles, project scope and API keys',
   'audit.view': 'Read the audit log',
 } as const;
 export type WebAction = keyof typeof WEB_ACTIONS;
 
-export const ROLE_WEB_ACTIONS: Record<Role, ReadonlySet<WebAction>> = {
-  admin: new Set(Object.keys(WEB_ACTIONS) as WebAction[]),
-  pm: new Set<WebAction>(['project.view', 'project.insights', 'task.progress', 'task.edit']),
-  worker: new Set<WebAction>(['project.view', 'task.progress']),
-};
+export type Permission = WebAction | AgentTool;
+export const PERMISSIONS: readonly Permission[] = [...(Object.keys(WEB_ACTIONS) as WebAction[]), ...AGENT_TOOLS];
 
-export function can(p: Principal, action: WebAction): boolean {
-  return ROLE_WEB_ACTIONS[p.role].has(action);
+export function isPermission(name: string): name is Permission {
+  return (PERMISSIONS as readonly string[]).includes(name);
 }
 
-// ---------------------------------------------------------------- data scope
+export function isAgentTool(name: string): name is AgentTool {
+  return (AGENT_TOOLS as readonly string[]).includes(name);
+}
+
+/**
+ * Permissions a crew-scoped role may not hold, and why: their results cover
+ * every crew on a project and cannot be cut down to one.
+ */
+export const CREW_UNSAFE: Partial<Record<Permission, string>> = {
+  'project.risk': 'defects and compliance are recorded per project, not per crew',
+  'project.insights': "the forecast and its drivers cover every crew's tasks",
+  'task.edit': "editing the plan and dependencies touches other crews' tasks",
+  'users.manage': 'manages every user',
+  'audit.view': "the audit log shows everyone's activity",
+  get_all_defects: 'defects are recorded per project, not per crew',
+  find_defects_by_type: 'defects are recorded per project, not per crew',
+  check_compliance: 'compliance is recorded per project, not per crew',
+  forecast_project: "the forecast covers every crew's tasks",
+};
+
+// ---------------------------------------------------------------- roles
+
+export interface RoleShape {
+  id: string;
+  name: string;
+  crewScoped: boolean;
+  allProjectsAllowed: boolean;
+  system: boolean;
+  /** as stored; ignored for the system role */
+  permissions: readonly string[];
+}
+
+/** What a role actually grants: the system role gets everything, unknown names are dropped. */
+export function effectivePermissions(role: Pick<RoleShape, 'system' | 'permissions'>): Set<Permission> {
+  return new Set(role.system ? PERMISSIONS : role.permissions.filter(isPermission));
+}
+
+/** The roles the first migration creates (kept in step with it; used by tests). */
+export const DEFAULT_ROLES: readonly RoleShape[] = [
+  { id: 'admin', name: 'Admin', crewScoped: false, allProjectsAllowed: true, system: true, permissions: [] },
+  {
+    id: 'pm', name: 'Project manager', crewScoped: false, allProjectsAllowed: false, system: false,
+    permissions: ['project.view', 'project.insights', 'project.risk', 'task.progress', 'task.edit', ...AGENT_TOOLS],
+  },
+  {
+    id: 'worker', name: 'Worker', crewScoped: true, allProjectsAllowed: false, system: false,
+    permissions: ['project.view', 'task.progress', 'list_projects', 'get_schedule_data', 'analyze_progress_gap',
+      'search_regulations', 'get_regulation_clause'],
+  },
+];
+
+export function principalFor(
+  user: { id: string; name: string; allProjects: boolean; projects: readonly string[]; crew: string | null },
+  role: RoleShape,
+): Principal {
+  return {
+    userId: user.id,
+    name: user.name,
+    role: role.id,
+    roleName: role.name,
+    crewScoped: role.crewScoped,
+    permissions: effectivePermissions(role),
+    projects: user.allProjects && role.allProjectsAllowed ? 'all' : new Set(user.projects),
+    crew: user.crew,
+  };
+}
+
+export const ROLE_ID = /^[a-z][a-z0-9_]{1,31}$/;
+
+/** Rules a role definition must meet before it is saved. */
+export function validateRole(r: Omit<RoleShape, 'system'>): void {
+  if (!ROLE_ID.test(r.id)) throw new PolicyError('role id: 2-32 lowercase letters, digits or _, starting with a letter');
+  if (!r.name.trim()) throw new PolicyError('role name is required');
+  const unknown = r.permissions.filter((x) => !isPermission(x));
+  if (unknown.length) throw new PolicyError(`unknown permission(s): ${unknown.join(', ')}`);
+  if (r.crewScoped && r.allProjectsAllowed) throw new PolicyError('a crew-scoped role cannot span all projects');
+  if (r.crewScoped) {
+    const unsafe = r.permissions.filter((x) => CREW_UNSAFE[x as Permission]);
+    if (unsafe.length) {
+      throw new PolicyError(`not allowed for a crew-scoped role: ${unsafe
+        .map((x) => `${x} (${CREW_UNSAFE[x as Permission]})`).join('; ')}`);
+    }
+  }
+}
+
+// ---------------------------------------------------------------- checks
+
+export function can(p: Principal, action: WebAction): boolean {
+  return p.permissions.has(action);
+}
+
+export function allowedTools(p: Principal): AgentTool[] {
+  return AGENT_TOOLS.filter((t) => p.permissions.has(t));
+}
 
 export function canSeeProject(p: Principal, projectId: string): boolean {
   return p.projects === 'all' || p.projects.has(projectId);
 }
 
-/** Workers only see their own crew's tasks. */
+/** Crew-scoped roles only see their own crew's tasks. */
 export function canSeeTask(p: Principal, task: { projectId: string; assignedCrew: string }): boolean {
   if (!canSeeProject(p, task.projectId)) return false;
-  return p.role !== 'worker' || task.assignedCrew === p.crew;
+  return !p.crewScoped || task.assignedCrew === p.crew;
 }
 
 export function canEditTasks(p: Principal, projectId: string): boolean {
@@ -129,7 +209,7 @@ export function authorizeTool(
   task?: { projectId: string; assignedCrew: string } | null,
 ): asserts tool is AgentTool {
   if (!isAgentTool(tool)) throw new AccessDenied(`unknown tool '${tool}'`);
-  if (!ROLE_TOOLS[p.role].has(tool)) throw new AccessDenied(`role '${p.role}' may not call '${tool}'`);
+  if (!p.permissions.has(tool)) throw new AccessDenied(`role '${p.role}' may not call '${tool}'`);
   const scope = TOOL_SCOPE[tool];
   if (scope === 'project') {
     const id = args.project_id;
@@ -153,7 +233,7 @@ export function scopeResult(p: Principal, tool: AgentTool, result: unknown): unk
   if (tool === 'list_projects' && Array.isArray(result)) {
     return result.filter((r) => canSeeProject(p, String((r as Json).project_id)));
   }
-  if (p.role === 'worker' && tool === 'get_schedule_data' && isObject(result) && Array.isArray(result.tasks)) {
+  if (p.crewScoped && tool === 'get_schedule_data' && isObject(result) && Array.isArray(result.tasks)) {
     const tasks = (result.tasks as Json[]).filter((t) => t.crew === p.crew);
     // Recompute aggregates so totals don't leak other crews' data.
     return {
@@ -183,15 +263,16 @@ function isObject(v: unknown): v is Json {
 export class PolicyError extends Error {}
 
 export interface UserShape {
-  role: Role;
   allProjects: boolean;
   projects: string[];
   crew: string | null;
 }
 
-/** Rules a user record must meet (the DB enforces the first two as CHECKs too). */
-export function validateUser(u: UserShape): void {
-  if (u.allProjects && u.role !== 'admin') throw new PolicyError('only admins may have access to all projects');
-  if (u.role === 'worker' && !u.crew) throw new PolicyError('workers must have a crew');
-  if (!u.allProjects && u.projects.length === 0) throw new PolicyError('choose at least one project (or all, for admins)');
+/** Rules a user record must meet, given its role. */
+export function validateUser(u: UserShape, role: Pick<RoleShape, 'id' | 'crewScoped' | 'allProjectsAllowed'>): void {
+  if (u.allProjects && !role.allProjectsAllowed) {
+    throw new PolicyError(`role '${role.id}' cannot have access to all projects`);
+  }
+  if (role.crewScoped && !u.crew) throw new PolicyError(`role '${role.id}' is crew-scoped: choose a crew`);
+  if (!u.allProjects && u.projects.length === 0) throw new PolicyError('choose at least one project');
 }

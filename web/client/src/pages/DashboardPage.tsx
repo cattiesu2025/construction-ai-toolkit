@@ -20,7 +20,7 @@ export default function DashboardPage() {
   const criticalOverdue = list.reduce((s, p) => s + p.criticalOverdue, 0);
   const openCritical = list.reduce((s, p) => s + (p.openDefects?.critical ?? 0), 0);
   const nonCompliant = list.reduce((s, p) => s + (p.compliance?.non_compliant ?? 0), 0);
-  const isWorker = me?.role === 'worker';
+  const isWorker = Boolean(me?.crewScoped);
 
   const chartData = list.map((p) => ({
     name: p.projectId,
@@ -56,7 +56,8 @@ export default function DashboardPage() {
               <YAxis domain={[0, 100]} unit="%" tick={{ fontSize: 12 }} tickLine={false} axisLine={false} />
               <Tooltip formatter={(v) => `${v}%`} cursor={{ fill: '#f5f3ef' }} />
               <Legend iconType="square" wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="Planned" fill="#cfc9bd" radius={[2, 2, 0, 0]} />
+              {/* where the plan says each project should be today (the as-of date), not its planned total */}
+              <Bar dataKey="Planned" name="Planned by today" fill="#cfc9bd" radius={[2, 2, 0, 0]} />
               <Bar dataKey="Actual" fill="#1c1f23" radius={[2, 2, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>

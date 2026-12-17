@@ -4,17 +4,17 @@ import {
 } from '@nestjs/common';
 import type { Prisma } from '@prisma/client';
 import {
-  IsArray, IsBoolean, IsIn, IsOptional, IsString, Length, Matches, ValidateIf,
+  IsArray, IsBoolean, IsOptional, IsString, Length, Matches, ValidateIf,
 } from 'class-validator';
 import { AuditService } from '../audit/audit.service';
 import { AccessService, CallerCtx, type Caller } from '../auth/access.service';
-import { UsersService } from '../auth/users.service';
-import { can, PolicyError, ROLES, validateUser, type Role } from '../domain/policy';
+import { roleInclude, toRoleShape, UsersService } from '../auth/users.service';
+import { can, effectivePermissions, PolicyError, validateUser, type UserShape } from '../domain/policy';
 import { PrismaService } from '../prisma/prisma.service';
 
 class UpdateUserDto {
   @IsOptional() @IsString() @Length(1, 200) name?: string;
-  @IsOptional() @IsIn(ROLES as unknown as string[]) role?: Role;
+  @IsOptional() @IsString() role?: string;
   @IsOptional() @IsBoolean() allProjects?: boolean;
   @IsOptional() @IsArray() @IsString({ each: true }) projects?: string[];
   @IsOptional() @ValidateIf((_, v) => v !== null) @IsString() crew?: string | null;
@@ -26,7 +26,7 @@ class CreateUserDto extends UpdateUserDto {
   @IsString() @Matches(/^[a-z0-9][a-z0-9._-]{1,49}$/, { message: 'id: lowercase letters, digits, . _ -' })
   id: string;
   @IsString() @Length(1, 200) declare name: string;
-  @IsIn(ROLES as unknown as string[]) declare role: Role;
+  @IsString() declare role: string;
 }
 
 class IssueKeyDto {
@@ -86,20 +86,20 @@ export class UsersController {
   @Post('users')
   async create(@CallerCtx() c: Caller, @Body() body: CreateUserDto) {
     await this.requireAdmin(c, 'users.create', { id: body.id });
+    const role = await this.role(body.role);
     const shape = {
-      role: body.role,
       allProjects: Boolean(body.allProjects),
       projects: body.projects ?? [],
-      crew: body.role === 'worker' ? body.crew ?? null : null,
+      crew: role.crewScoped ? body.crew ?? null : null,
     };
-    this.validate(shape);
+    this.validate(shape, role);
     await this.checkProjects(shape.projects);
     if (await this.db.user.findUnique({ where: { id: body.id } })) throw new ConflictException(`user ${body.id} already exists`);
     const user = await this.db.user.create({
       data: {
         id: body.id,
         name: body.name,
-        role: shape.role,
+        role: role.id,
         allProjects: shape.allProjects,
         crew: shape.crew,
         slackId: body.slackId || null,
@@ -114,18 +114,19 @@ export class UsersController {
   @Patch('users/:id')
   async update(@CallerCtx() c: Caller, @Param('id') id: string, @Body() body: UpdateUserDto) {
     await this.requireAdmin(c, 'users.update', { id });
-    // Guard against an admin locking everyone (including themselves) out.
-    if (id === c.principal.userId && ((body.role && body.role !== 'admin') || body.disabled)) {
-      throw new BadRequestException('you cannot demote or disable your own account');
-    }
     const current = await this.db.user.findUnique({ where: { id }, include: userInclude });
     if (!current) throw new NotFoundException(`user ${id} not found`);
+    const role = await this.role(body.role ?? current.role);
+    // Guard against an admin locking everyone (including themselves) out.
+    if (id === c.principal.userId && (body.disabled || !effectivePermissions(role).has('users.manage'))) {
+      throw new BadRequestException('you cannot disable your own account or take away your own users.manage');
+    }
 
-    const role = body.role ?? current.role;
-    const allProjects = role === 'admin' ? body.allProjects ?? current.allProjects : false;
+    // An explicit request for all projects is validated (and refused if the role doesn't allow it).
+    const allProjects = body.allProjects ?? (role.allProjectsAllowed && current.allProjects);
     const projects = body.projects ?? current.projects.map((p) => p.projectId);
-    const crew = role === 'worker' ? (body.crew !== undefined ? body.crew : current.crew) : null;
-    this.validate({ role, allProjects, projects, crew });
+    const crew = role.crewScoped ? (body.crew !== undefined ? body.crew : current.crew) : null;
+    this.validate({ allProjects, projects, crew }, role);
     await this.checkProjects(projects);
 
     const user = await this.db.$transaction(async (tx) => {
@@ -134,7 +135,7 @@ export class UsersController {
         where: { id },
         data: {
           name: body.name,
-          role,
+          role: role.id,
           allProjects,
           crew,
           slackId: body.slackId === undefined ? undefined : body.slackId || null,
@@ -144,7 +145,7 @@ export class UsersController {
         include: userInclude,
       });
     });
-    await this.access.allow(c, 'users.update', { id, fields: Object.keys(body) });
+    await this.access.allow(c, 'users.update', { id, fields: Object.entries(body).filter(([, v]) => v !== undefined).map(([k]) => k) });
     return userView(user);
   }
 
@@ -184,9 +185,15 @@ export class UsersController {
     return this.audit.recent(Math.min(1000, Math.max(1, Number(limit) || 200)), { surface, decision });
   }
 
-  private validate(shape: Parameters<typeof validateUser>[0]) {
+  private async role(id: string) {
+    const row = await this.db.role.findUnique({ where: { id }, include: roleInclude });
+    if (!row) throw new BadRequestException(`unknown role '${id}'`);
+    return toRoleShape(row);
+  }
+
+  private validate(shape: UserShape, role: Parameters<typeof validateUser>[1]) {
     try {
-      validateUser(shape);
+      validateUser(shape, role);
     } catch (err) {
       if (err instanceof PolicyError) throw new BadRequestException(err.message);
       throw err;

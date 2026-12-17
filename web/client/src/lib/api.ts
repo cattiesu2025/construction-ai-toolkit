@@ -1,12 +1,15 @@
 // Typed client for the NestJS API (/api, proxied by Vite in dev).
 
-export type Role = 'admin' | 'pm' | 'worker';
+/** A role id, e.g. "pm" or a custom "safety_officer" (roles are data: GET /roles). */
+export type Role = string;
 export type ProgressStatus = 'complete' | 'on_track' | 'at_risk' | 'behind';
 
 export interface Me {
   userId: string;
   name: string;
   role: Role;
+  roleName: string;
+  crewScoped: boolean;
   projects: '*' | string[];
   crew: string | null;
   actions: string[];
@@ -16,11 +19,29 @@ export interface Me {
 export interface Meta {
   asOfDate: string | null;
   devLogin: boolean;
-  roles: Role[];
+}
+
+export interface RoleRow {
+  id: string;
+  name: string;
+  description: string;
+  crewScoped: boolean;
+  allProjectsAllowed: boolean;
+  /** built-in admin: every permission, not editable */
+  system: boolean;
+  permissions: string[];
+  userCount: number;
+}
+
+export interface RolesResponse {
+  roles: RoleRow[];
   webActions: Record<string, string>;
   agentTools: string[];
-  matrix: Record<Role, { web: string[]; agent: string[] }>;
+  /** permission → why a crew-scoped role may not hold it */
+  crewUnsafe: Record<string, string>;
 }
+
+export type RoleUpdate = Partial<Pick<RoleRow, 'name' | 'description' | 'crewScoped' | 'allProjectsAllowed' | 'permissions'>>;
 
 export interface Progress {
   plannedPct: number;
@@ -236,6 +257,10 @@ export const api = {
   updateUser: (id: string, body: UserUpdate) => request<UserRow>('PATCH', `/users/${id}`, body),
   issueApiKey: (id: string, label?: string) =>
     request<{ id: number; key: string }>('POST', `/users/${id}/api-keys`, label ? { label } : {}),
+  roles: () => request<RolesResponse>('GET', '/roles'),
+  createRole: (body: RoleUpdate & { id: string; name: string }) => request<RoleRow>('POST', '/roles', body),
+  updateRole: (id: string, body: RoleUpdate) => request<RoleRow>('PATCH', `/roles/${id}`, body),
+  deleteRole: (id: string) => request<{ deleted: string }>('DELETE', `/roles/${id}`),
   revokeApiKey: (id: string, keyId: number) => request<{ revoked: number }>('DELETE', `/users/${id}/api-keys/${keyId}`),
   audit: (filter: { surface?: string; decision?: string } = {}, limit = 300) => {
     const q = new URLSearchParams({ limit: String(limit) });

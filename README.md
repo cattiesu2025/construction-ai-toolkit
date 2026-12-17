@@ -209,18 +209,22 @@ User @mentions bot in Slack
 
 ## Access Control (one gateway for every surface)
 
-The app service (`web/api`) decides every access, for the web app, the Slack bot and the MCP server alike. Policy is code in `web/api/src/domain/policy.ts`; users, their projects and API keys are rows in `construction_app`. Each agent tool call goes through `POST /api/tools/:name`:
+The app service (`web/api`) decides every access, for the web app, the Slack bot and the MCP server alike. Roles are data: admins create roles and tick their permissions on the web Permissions page (`roles`, `role_permissions`); users, their projects and API keys are rows in `construction_app` too. What each permission means — and which ones a crew-scoped role may never hold — is code in `web/api/src/domain/policy.ts`. Each agent tool call goes through `POST /api/tools/:name`:
 
 1. **Authentication** — a web JWT, a personal API key (`cat_…`, SHA-256 at rest), or the Slack bot's service token acting for a linked Slack user. The user is re-read from the database on every request, so disabling a user or revoking a key takes effect at once. Unknown → 401 (fail closed).
-2. **Role permission (RBAC)** — the role must allow the tool.
+2. **Role permission (RBAC)** — the user's role must grant the tool. The built-in `admin` role always holds every permission, so nobody can lock everyone out.
 3. **Data scope** — `project_id` / `task_id` must be in the user's projects; the tool then runs on the AI service, and the result is filtered (other projects dropped from `list_projects`, other crews' tasks from a worker's schedule, totals recomputed).
 4. **Audit** — every decision, allowed or denied, is a row in `audit_events` (web Audit page, `GET /api/audit`).
+
+Default roles (editable; add your own, e.g. a safety officer with defects and compliance but no task editing):
 
 | Tool | admin | pm | worker |
 |------|-------|----|--------|
 | Schedule & progress | ✅ all projects | ✅ assigned projects | ✅ assigned projects, own crew only |
 | Defects, compliance, forecast | ✅ | ✅ assigned projects | — |
 | Regulation search (public law) | ✅ | ✅ | ✅ |
+
+A role can be **crew-scoped** (users need a crew and only see and update that crew's tasks). Permissions whose data covers every crew — defects, compliance, forecasts, editing the plan, admin pages — cannot be granted to a crew-scoped role; the page greys them out and the API refuses them.
 
 The LLM is only *offered* the tools a role allows, but that is a UX nicety, not the control: if the model (or a prompt-injected request) calls anything else, the gateway rejects it and the model receives an `Access denied` tool error.
 
@@ -897,7 +901,7 @@ System prompt marked `cache_control: ephemeral` — saves ~85% tokens on repeate
 
 ```
 web/api/src/
-├── domain/policy.ts   # Roles, web actions, agent tools, scope checks, result scoping
+├── domain/policy.ts   # Permission catalogue, crew-safety rules, role/user validation, scope checks
 ├── auth/              # Guard (JWT / API key / Slack service / internal token), users, keys
 ├── ai/                # Tool gateway (/api/tools) and AI service client
 ├── internal/          # /api/internal — project data for the AI service

@@ -1,28 +1,76 @@
 import {
-  AccessDenied, allowedTools, authorizeTool, canEditTasks, canSeeTask, canUpdateProgress, PolicyError,
-  scopeResult, validateUser, type Principal,
+  AccessDenied, AGENT_TOOLS, allowedTools, authorizeTool, can, canEditTasks, canSeeTask, canUpdateProgress,
+  CREW_UNSAFE, DEFAULT_ROLES, effectivePermissions, PolicyError, principalFor, scopeResult, validateRole,
+  validateUser, type Principal, type RoleShape,
 } from '../src/domain/policy';
 import {
   createsCycle, fromIsoDate, nextTaskId, plannedProgressPct, summariseProgress,
 } from '../src/domain/schedule';
 
 const d = fromIsoDate;
-const admin: Principal = { userId: 'a', name: 'A', role: 'admin', projects: 'all', crew: null };
-const pm: Principal = { userId: 'p', name: 'P', role: 'pm', projects: new Set(['PRJ-001']), crew: null };
-const worker: Principal = { userId: 'w', name: 'W', role: 'worker', projects: new Set(['PRJ-001']), crew: 'Alpha Crew' };
+const role = (id: string) => DEFAULT_ROLES.find((r) => r.id === id) as RoleShape;
+const user = (id: string, over: Partial<{ allProjects: boolean; projects: string[]; crew: string | null }> = {}) =>
+  ({ id, name: id, allProjects: false, projects: ['PRJ-001'], crew: null, ...over });
+const admin: Principal = principalFor(user('a', { allProjects: true, projects: [] }), role('admin'));
+const pm: Principal = principalFor(user('p'), role('pm'));
+const worker: Principal = principalFor(user('w', { crew: 'Alpha Crew' }), role('worker'));
 
 const own = { projectId: 'PRJ-001', assignedCrew: 'Alpha Crew' };
 const other = { projectId: 'PRJ-001', assignedCrew: 'Beta Crew' };
 const elsewhere = { projectId: 'PRJ-002', assignedCrew: 'Alpha Crew' };
 
 describe('validateUser', () => {
-  it('only admins get every project', () => {
-    expect(() => validateUser({ role: 'pm', allProjects: true, projects: [], crew: null })).toThrow(PolicyError);
-    expect(() => validateUser({ role: 'admin', allProjects: true, projects: [], crew: null })).not.toThrow();
+  const shape = (over = {}) => ({ allProjects: false, projects: ['PRJ-001'], crew: null, ...over });
+  it('only roles that allow it get every project', () => {
+    expect(() => validateUser(shape({ allProjects: true, projects: [] }), role('pm'))).toThrow(PolicyError);
+    expect(() => validateUser(shape({ allProjects: true, projects: [] }), role('admin'))).not.toThrow();
   });
-  it('workers need a crew; everyone else needs projects', () => {
-    expect(() => validateUser({ role: 'worker', allProjects: false, projects: ['PRJ-001'], crew: null })).toThrow(/crew/);
-    expect(() => validateUser({ role: 'pm', allProjects: false, projects: [], crew: null })).toThrow(PolicyError);
+  it('crew-scoped roles need a crew; everyone needs projects', () => {
+    expect(() => validateUser(shape(), role('worker'))).toThrow(/crew/);
+    expect(() => validateUser(shape({ projects: [] }), role('pm'))).toThrow(PolicyError);
+  });
+});
+
+describe('roles as data', () => {
+  const custom = (over: Partial<RoleShape> = {}): Omit<RoleShape, 'system'> => ({
+    id: 'safety_officer', name: 'Safety officer', crewScoped: false, allProjectsAllowed: false,
+    permissions: ['project.view', 'project.risk', 'check_compliance', 'search_regulations'], ...over,
+  });
+
+  it('a custom role grants exactly its permissions', () => {
+    const p = principalFor(user('s'), { ...custom(), system: false });
+    expect(can(p, 'project.risk')).toBe(true);
+    expect(can(p, 'task.edit')).toBe(false);
+    expect(allowedTools(p)).toEqual(['check_compliance', 'search_regulations']);
+    expect(() => authorizeTool(p, 'check_compliance', { project_id: 'PRJ-001' })).not.toThrow();
+    expect(() => authorizeTool(p, 'forecast_project', { project_id: 'PRJ-001' })).toThrow("role 'safety_officer'");
+  });
+  it('the system role holds every permission, whatever is stored', () => {
+    expect(effectivePermissions({ system: true, permissions: [] }).size).toBe(7 + AGENT_TOOLS.length);
+    expect([...effectivePermissions({ system: false, permissions: ['task.edit', 'made.up'] })]).toEqual(['task.edit']);
+  });
+  it('crew scoping comes from the role, not its name', () => {
+    const p = principalFor(user('l', { crew: 'Alpha Crew' }), { ...custom({ crewScoped: true, permissions: ['project.view'] }), system: false });
+    expect(canSeeTask(p, own)).toBe(true);
+    expect(canSeeTask(p, other)).toBe(false);
+  });
+  it('validates ids, names and permission names', () => {
+    expect(() => validateRole(custom())).not.toThrow();
+    expect(() => validateRole(custom({ id: 'Safety Officer' }))).toThrow(/role id/);
+    expect(() => validateRole(custom({ name: ' ' }))).toThrow(/name/);
+    expect(() => validateRole(custom({ permissions: ['launch_missiles'] }))).toThrow(/unknown permission/);
+  });
+  it('refuses crew-unsafe permissions on crew-scoped roles', () => {
+    expect(() => validateRole(custom({ crewScoped: true }))).toThrow(/project\.risk.*check_compliance/);
+    expect(() => validateRole(custom({ crewScoped: true, allProjectsAllowed: true, permissions: [] }))).toThrow(/all projects/);
+    const worker = role('worker');
+    expect(() => validateRole(worker)).not.toThrow();
+    expect(worker.permissions.filter((x) => x in CREW_UNSAFE)).toEqual([]);
+  });
+  it('the default roles keep their previous permissions', () => {
+    for (const r of DEFAULT_ROLES) expect(() => validateRole(r)).not.toThrow();
+    expect(can(pm, 'project.risk') && can(pm, 'task.edit') && !can(pm, 'users.manage')).toBe(true);
+    expect(allowedTools(pm)).toHaveLength(10);
   });
 });
 
